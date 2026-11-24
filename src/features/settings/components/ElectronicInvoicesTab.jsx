@@ -88,10 +88,40 @@ export const ElectronicInvoicesTab = () => {
     fetchDocumentos(1);
   };
 
+  const [retryingId, setRetryingId] = useState(null);
+
+  const isFacturaReintentable = (doc) => {
+    const tipo = (doc?.tipo_documento || '').toLowerCase();
+    const estado = (doc?.estado || '').toLowerCase();
+    return (
+      (tipo === 'factura_electronica' || tipo === 'factura') &&
+      ['rechazado', 'configuracion_invalida', 'error_tecnico', 'error'].includes(estado)
+    );
+  };
+
+  const handleRetrySingleFactura = async (doc) => {
+    try {
+      setRetryingId(doc.id);
+      const res = await documentosElectronicosService.reintentarFactura(doc.id);
+      if (res && res.status) {
+        const estadoFinal = (res.data?.estado || '').toLowerCase();
+        const ok = ['emitido', 'aceptado', 'aprobado'].includes(estadoFinal);
+        showToast(res.message || (ok ? 'Factura retransmitida correctamente.' : 'Reintento procesado.'), ok ? 'success' : 'error');
+        fetchDocumentos(pagination.current_page || 1);
+      } else {
+        showToast((res && res.message) || 'No se pudo reintentar la factura.', 'error');
+      }
+    } catch (error) {
+      showToast('Error de conexión al reintentar la factura: ' + (error.message || ''), 'error');
+    } finally {
+      setRetryingId(null);
+    }
+  };
+
   const handleExecuteBulkRetry = async () => {
     try {
       setBulkRetrying(true);
-      const res = await documentosElectronicosService.reintentarMasivoDS();
+      const res = await documentosElectronicosService.reintentarMasivoRechazados();
 
       if (res && res.status && res.data) {
         setSummaryData(res.data);
@@ -109,8 +139,10 @@ export const ElectronicInvoicesTab = () => {
     }
   };
 
-  const rechazadosCount = documentos.filter(
-    (doc) => (doc.estado || '').toLowerCase() === 'rechazado'
+  const rechazadosCount = documentos.filter((doc) =>
+    ['rechazado', 'configuracion_invalida', 'error_tecnico', 'error'].includes(
+      (doc.estado || '').toLowerCase()
+    )
   ).length;
 
   const renderStateBadge = (estado) => {
@@ -355,17 +387,35 @@ export const ElectronicInvoicesTab = () => {
                       </div>
                     </td>
                     <td className="p-5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedDocument(doc);
-                          setIsDetailModalOpen(true);
-                        }}
-                        className="p-2.5 text-slate-500 hover:text-zinc-900 hover:bg-slate-100 rounded-xl transition-all"
-                        title="Ver Detalle Técnico"
-                      >
-                        <Eye size={18} />
-                      </button>
+                      <div className="inline-flex items-center justify-center gap-1.5">
+                        {isFacturaReintentable(doc) && (
+                          <button
+                            type="button"
+                            disabled={retryingId === doc.id || bulkRetrying}
+                            onClick={() => handleRetrySingleFactura(doc)}
+                            className="inline-flex items-center gap-1 px-2.5 py-2 text-[10px] font-black uppercase text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition-all disabled:opacity-50"
+                            title="Reintentar envío de esta factura"
+                          >
+                            {retryingId === doc.id ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <RotateCw size={14} />
+                            )}
+                            Reintentar
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedDocument(doc);
+                            setIsDetailModalOpen(true);
+                          }}
+                          className="p-2.5 text-slate-500 hover:text-zinc-900 hover:bg-slate-100 rounded-xl transition-all"
+                          title="Ver Detalle Técnico"
+                        >
+                          <Eye size={18} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -575,7 +625,7 @@ export const ElectronicInvoicesTab = () => {
             
             <div>
               <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
-                ¿Desea reintentar el envío de todos los documentos soporte rechazados?
+                ¿Desea reintentar el envío de todos los documentos rechazados?
               </h3>
               <p className="text-xs text-slate-500 font-medium mt-2 leading-relaxed">
                 Esta acción procesará secuencialmente cada documento soporte en estado rechazado para reconstruir su información actual y retransmitirlo a MATIAS API.

@@ -33,6 +33,24 @@ export const documentosElectronicosService = {
     return res.json();
   },
 
+  reintentarMasivoRechazados: async () => {
+    const res = await fetch(`${API_URL}/documentos-electronicos/reintentar-rechazados`, {
+      method: 'POST',
+      headers: getHeaders()
+    });
+
+    return res.json();
+  },
+
+  reintentarFactura: async (id) => {
+    const res = await fetch(`${API_URL}/documentos-electronicos/${id}/reintentar-factura`, {
+      method: 'POST',
+      headers: getHeaders()
+    });
+
+    return res.json();
+  },
+
   getDocumentoById: async (id) => {
     const res = await fetch(`${API_URL}/documentos-electronicos/${id}`, {
       headers: getHeaders()
