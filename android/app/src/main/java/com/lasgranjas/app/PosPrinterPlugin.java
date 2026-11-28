@@ -23,6 +23,12 @@ public class PosPrinterPlugin extends Plugin {
     @PluginMethod
     public void print(PluginCall call) {
         String jobName = call.getString("name", "Factura_LasGranjas");
+        int widthMm = call.getInt("widthMm", 58);
+        int heightMm = call.getInt("heightMm", 297);
+
+        // Límites seguros para rollo térmico continuo (58mm x hasta 3000mm)
+        final int safeWidthMm = Math.max(48, Math.min(80, widthMm));
+        final int safeHeightMm = Math.max(100, Math.min(3000, heightMm));
 
         // Las operaciones con WebView y PrintManager deben ejecutarse en el hilo principal de UI
         getActivity().runOnUiThread(() -> {
@@ -42,9 +48,21 @@ public class PosPrinterPlugin extends Plugin {
                 // Adaptador de documento a partir del contenido renderizado del WebView
                 PrintDocumentAdapter printAdapter = webView.createPrintDocumentAdapter(jobName);
 
-                // Modo monocromático estándar para impresoras térmicas
+                // Tamaño de papel continuo 58mm x altura dinámica en milésimas de pulgada (mils)
+                int widthMils = (int) Math.ceil((safeWidthMm * 1000.0) / 25.4);
+                int heightMils = (int) Math.ceil((safeHeightMm * 1000.0) / 25.4);
+                PrintAttributes.MediaSize rollSize = new PrintAttributes.MediaSize(
+                    "POS_ROLL_" + safeWidthMm + "MM_" + safeHeightMm,
+                    "Rollo " + safeWidthMm + "mm",
+                    widthMils,
+                    heightMils
+                );
+
+                // Modo monocromático sin márgenes para impresoras térmicas (JALTECH NB55)
                 PrintAttributes.Builder builder = new PrintAttributes.Builder();
                 builder.setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME);
+                builder.setMediaSize(rollSize);
+                builder.setMinMargins(PrintAttributes.Margins.NO_MARGINS);
 
                 // Iniciar tarea de impresión en el PrintManager (despliega el diálogo del sistema)
                 PrintJob printJob = printManager.print(jobName, printAdapter, builder.build());

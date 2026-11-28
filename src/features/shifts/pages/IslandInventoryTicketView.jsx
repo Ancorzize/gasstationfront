@@ -89,7 +89,7 @@ export const IslandInventoryTicketView = () => {
   }, [printedAt]);
 
   return (
-    <div className="min-h-screen bg-slate-100 py-6 px-4 flex flex-col items-center justify-start text-left">
+    <div className="min-h-screen bg-slate-100 py-6 px-4 flex flex-col items-center justify-start text-left print:bg-white print:p-0 print:min-h-0 print:block">
       {/* Barra superior de acciones (se oculta al imprimir) */}
       <div className="w-full max-w-xl flex flex-wrap items-center justify-between gap-3 mb-4 print:hidden">
         <button
@@ -238,26 +238,28 @@ export const IslandInventoryTicketView = () => {
         </div>
       )}
 
-      {/* Estilos estrictos para impresión térmica 58mm */}
+      {/* Estilos estrictos para impresión térmica continua 58mm */}
       <style
         dangerouslySetInnerHTML={{
           __html: `
         @media print {
-          body * {
-            visibility: hidden;
-          }
-          .invoice-container, .invoice-container * {
-            visibility: visible;
+          html, body, #root {
+            height: auto !important;
+            overflow: visible !important;
+            background: #fff !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
           .invoice-container {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100% !important;
+            position: static !important;
+            width: 58mm !important;
             max-width: 58mm !important;
+            height: auto !important;
+            overflow: visible !important;
             margin: 0 !important;
             padding: 1mm 2mm !important;
-            box-sizing: border-box;
+            box-sizing: border-box !important;
+            box-shadow: none !important;
             font-weight: 900 !important;
             color: #000 !important;
           }
