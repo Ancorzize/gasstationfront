@@ -15,6 +15,9 @@ import {
   CreditCard,
   RotateCcw,
   Calculator,
+  Pencil,
+  Check,
+  X,
 } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { useToast } from "../../../context/ToastContext";
@@ -171,11 +174,15 @@ export const ShiftApprovalsPage = () => {
           (data.turno?.lecturas || []).map((l) => {
             const valFinal =
               l.lectura_final !== null ? parseFloat(l.lectura_final) : "";
+            const valInicial = parseFloat(l.lectura_inicial || 0);
             return {
               manguera_id: l.manguera_id,
               lectura_final: valFinal,
               lecturaFinalInput: valFinal !== "" ? formatLectura(valFinal) : "",
-              lectura_inicial: parseFloat(l.lectura_inicial || 0),
+              lectura_inicial: valInicial,
+              lecturaInicialOriginal: valInicial,
+              lecturaInicialInput: formatLectura(valInicial),
+              editingInicial: false,
               precio_galon: parseFloat(l.precio_galon || 0),
               manguera: l.manguera,
             };
@@ -307,6 +314,74 @@ export const ShiftApprovalsPage = () => {
     );
   };
 
+  const handleStartEditInicial = (mangueraId) => {
+    setEditLecturas((prev) =>
+      prev.map((l) => {
+        if (l.manguera_id !== mangueraId) return l;
+        return {
+          ...l,
+          editingInicial: true,
+          lecturaInicialInput:
+            l.lectura_inicial !== "" && !isNaN(Number(l.lectura_inicial))
+              ? formatLectura(l.lectura_inicial)
+              : "",
+        };
+      }),
+    );
+  };
+
+  const handleInitialReadingChange = (mangueraId, rawValue) => {
+    const filtered = rawValue.replace(/[^0-9,.-]/g, "");
+    setEditLecturas((prev) =>
+      prev.map((l) => {
+        if (l.manguera_id !== mangueraId) return l;
+        const parsedNum = parseLectura(filtered, l.lecturaInicialOriginal);
+        return {
+          ...l,
+          lectura_inicial: parsedNum === "" ? "" : parsedNum,
+          lecturaInicialInput: filtered,
+        };
+      }),
+    );
+  };
+
+  const handleConfirmEditInicial = (mangueraId) => {
+    setEditLecturas((prev) =>
+      prev.map((l) => {
+        if (l.manguera_id !== mangueraId) return l;
+        const num = Number(l.lectura_inicial);
+        if (l.lectura_inicial === "" || isNaN(num) || num < 0) {
+          return {
+            ...l,
+            lectura_inicial: l.lecturaInicialOriginal,
+            lecturaInicialInput: formatLectura(l.lecturaInicialOriginal),
+            editingInicial: false,
+          };
+        }
+        return {
+          ...l,
+          lectura_inicial: num,
+          lecturaInicialInput: formatLectura(num),
+          editingInicial: false,
+        };
+      }),
+    );
+  };
+
+  const handleCancelEditInicial = (mangueraId) => {
+    setEditLecturas((prev) =>
+      prev.map((l) => {
+        if (l.manguera_id !== mangueraId) return l;
+        return {
+          ...l,
+          lectura_inicial: l.lecturaInicialOriginal,
+          lecturaInicialInput: formatLectura(l.lecturaInicialOriginal),
+          editingInicial: false,
+        };
+      }),
+    );
+  };
+
   const handlePaymentChange = (destinoId, medio, rawValue) => {
     setEditDestinosRecaudo((prev) =>
       prev.map((d) => {
@@ -371,7 +446,20 @@ export const ShiftApprovalsPage = () => {
         }
 
         const numFinal = Number(l.lectura_final);
-        const numInicial = Number(l.lectura_inicial || 0);
+        if (
+          l.lectura_inicial === "" ||
+          l.lectura_inicial === null ||
+          l.lectura_inicial === undefined ||
+          isNaN(Number(l.lectura_inicial)) ||
+          Number(l.lectura_inicial) < 0
+        ) {
+          showToast(
+            "La lectura inicial ingresada no es válida.",
+            "error",
+          );
+          return;
+        }
+        const numInicial = Number(l.lectura_inicial);
 
         if (numFinal < numInicial) {
           showToast(
@@ -387,10 +475,16 @@ export const ShiftApprovalsPage = () => {
     try {
       const payload = {
         lecturas_finales: editLecturas.map(
-          ({ manguera_id, lectura_final }) => ({
-            manguera_id,
-            lectura_final: Number(lectura_final),
-          }),
+          ({ manguera_id, lectura_final, lectura_inicial, lecturaInicialOriginal }) => {
+            const item = {
+              manguera_id,
+              lectura_final: Number(lectura_final),
+            };
+            if (Number(lectura_inicial) !== Number(lecturaInicialOriginal)) {
+              item.lectura_inicial = Number(lectura_inicial);
+            }
+            return item;
+          },
         ),
         destinos_recaudo: editDestinosRecaudo.map((d) => ({
           destino_recaudo_id: d.destino_recaudo_id,
@@ -698,9 +792,79 @@ export const ShiftApprovalsPage = () => {
                                   /gal
                                 </p>
                               </div>
-                              <span className="text-[9px] font-black text-yellow-700 bg-yellow-50 px-2.5 py-1 rounded-full border border-yellow-200">
-                                Inicial: {formatLectura(l.lectura_inicial)}
-                              </span>
+                              {l.editingInicial ? (
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    placeholder="0,000"
+                                    autoFocus
+                                    className="w-32 px-2.5 py-1 rounded-xl border border-yellow-400 bg-white text-right text-[11px] font-black text-slate-800 outline-none focus:border-zinc-900"
+                                    value={l.lecturaInicialInput ?? ""}
+                                    onChange={(e) =>
+                                      handleInitialReadingChange(
+                                        l.manguera_id,
+                                        e.target.value,
+                                      )
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        handleConfirmEditInicial(l.manguera_id);
+                                      } else if (e.key === "Escape") {
+                                        handleCancelEditInicial(l.manguera_id);
+                                      }
+                                    }}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleConfirmEditInicial(l.manguera_id)
+                                    }
+                                    className="p-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                                    title="Confirmar lectura inicial"
+                                  >
+                                    <Check size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCancelEditInicial(l.manguera_id)
+                                    }
+                                    className="p-1 rounded-lg bg-slate-200 text-slate-600 hover:bg-slate-300 transition-colors"
+                                    title="Cancelar y restaurar lectura inicial"
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className={`text-[9px] font-black px-2.5 py-1 rounded-full border ${
+                                      Number(l.lectura_inicial) !==
+                                      Number(l.lecturaInicialOriginal)
+                                        ? "text-amber-800 bg-amber-100 border-amber-300"
+                                        : "text-yellow-700 bg-yellow-50 border-yellow-200"
+                                    }`}
+                                  >
+                                    Inicial: {formatLectura(l.lectura_inicial)}
+                                    {Number(l.lectura_inicial) !==
+                                      Number(l.lecturaInicialOriginal) && " (Editada)"}
+                                  </span>
+                                  {hasPermission("aprobar_cierres_turnos_islero") && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleStartEditInicial(l.manguera_id)
+                                      }
+                                      className="p-1.5 rounded-full text-slate-500 hover:text-zinc-900 hover:bg-yellow-100 border border-transparent hover:border-yellow-300 transition-all"
+                                      title="Editar lectura inicial"
+                                    >
+                                      <Pencil size={12} />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
