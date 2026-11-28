@@ -3,7 +3,7 @@ import { Sidebar } from '../components/Sidebar';
 
 export const MainLayout = ({ children }) => {
   return (
-    <div className="flex h-screen w-full bg-white overflow-hidden">
+    <div className="flex h-screen h-[100dvh] w-full bg-white overflow-hidden">
       {/* El Sidebar ya maneja su propia posición fixed/relative internamente */}
       <Sidebar />
 

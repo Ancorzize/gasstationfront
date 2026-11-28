@@ -58,7 +58,7 @@ export const LoginPage = () => {
       if (response.status) {
         const rol = response.data?.rol;
 
-        if (rol === 'islero') {
+        if (['islero', 'vendedor'].includes(rol)) {
           navigate('/operacion/turnos');
         } else {
           navigate('/dashboard');
@@ -80,7 +80,7 @@ export const LoginPage = () => {
       if (response.status) {
         const rol = response.data?.rol;
 
-        if (rol === 'islero') {
+        if (['islero', 'vendedor'].includes(rol)) {
           navigate('/operacion/turnos');
         } else {
           navigate('/dashboard');

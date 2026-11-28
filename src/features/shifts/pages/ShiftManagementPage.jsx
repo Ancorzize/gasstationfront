@@ -139,7 +139,7 @@ export const ShiftManagementPage = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 space-y-6">
+              <div className={`${(currentShift.lecturas?.length || 0) > 0 ? 'lg:col-span-2' : 'lg:col-span-3'} space-y-6`}>
                 <div className="bg-zinc-900 rounded-[2rem] p-6 md:p-8 text-white relative overflow-hidden shadow-xl shadow-zinc-200">
                   <div className="relative z-10 space-y-4">
                     <div className="flex justify-between items-start">
@@ -248,7 +248,7 @@ export const ShiftManagementPage = () => {
                     </>
                   )}
 
-                  {currentShift.estado === "abierto" && (
+                  {currentShift.estado === "abierto" && hasPermission("ver_turnos_islero") && (
                     <div className="mt-4 pt-4 border-t border-slate-100">
                       <button
                         type="button"
@@ -296,31 +296,33 @@ export const ShiftManagementPage = () => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-[2rem] border border-slate-100 p-6 h-fit">
-                <h4 className="text-xs font-black text-slate-800 uppercase mb-4">
-                  Lecturas de Apertura
-                </h4>
-                <div className="space-y-3">
-                  {currentShift.lecturas?.map((l) => (
-                    <div
-                      key={l.id}
-                      className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-100/50"
-                    >
-                      <div>
-                        <p className="text-[10px] font-black text-slate-700 uppercase">
-                          {l.manguera?.nombre}
-                        </p>
-                        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tighter">
-                          {l.manguera?.producto?.nombre}
+              {(currentShift.lecturas?.length || 0) > 0 && (
+                <div className="bg-white rounded-[2rem] border border-slate-100 p-6 h-fit">
+                  <h4 className="text-xs font-black text-slate-800 uppercase mb-4">
+                    Lecturas de Apertura
+                  </h4>
+                  <div className="space-y-3">
+                    {currentShift.lecturas.map((l) => (
+                      <div
+                        key={l.id}
+                        className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-100/50"
+                      >
+                        <div>
+                          <p className="text-[10px] font-black text-slate-700 uppercase">
+                            {l.manguera?.nombre}
+                          </p>
+                          <p className="text-[8px] font-bold text-slate-400 uppercase tracking-tighter">
+                            {l.manguera?.producto?.nombre}
+                          </p>
+                        </div>
+                        <p className="text-xs font-black text-slate-800 tracking-tighter">
+                          {Number(l.lectura_inicial).toLocaleString()}
                         </p>
                       </div>
-                      <p className="text-xs font-black text-slate-800 tracking-tighter">
-                        {Number(l.lectura_inicial).toLocaleString()}
-                      </p>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>

@@ -198,11 +198,40 @@ const menuGroups = [
 ];
 
 export const Sidebar = () => {
-  const [isExpanded, setIsExpanded] = useState(window.innerWidth > 768);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
+  const [mobileWidth, setMobileWidth] = useState(() =>
+    typeof window !== 'undefined' ? Math.min(296, Math.round(window.innerWidth * 0.85)) : 288
+  );
+  const [isExpanded, setIsExpanded] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+
+    const updateViewport = () => {
+      const mobile = mq.matches;
+      setIsMobile(mobile);
+      setMobileWidth(Math.min(296, Math.round(window.innerWidth * 0.85)));
+      if (!mobile) {
+        setIsMobileOpen(false);
+      }
+    };
+
+    mq.addEventListener('change', updateViewport);
+    window.addEventListener('resize', updateViewport);
+    return () => {
+      mq.removeEventListener('change', updateViewport);
+      window.removeEventListener('resize', updateViewport);
+    };
+  }, []);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -305,7 +334,7 @@ export const Sidebar = () => {
     const handleGlobalKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
-        if (window.innerWidth <= 768) {
+        if (window.matchMedia('(max-width: 767px)').matches) {
           setIsMobileOpen(true);
         } else {
           setIsExpanded(true);
@@ -404,11 +433,11 @@ export const Sidebar = () => {
       <motion.div 
         initial={false}
         animate={{ 
-          width: window.innerWidth <= 768 ? 280 : (isExpanded ? 260 : 76),
-          x: window.innerWidth <= 768 ? (isMobileOpen ? 0 : -280) : 0 
+          width: isMobile ? mobileWidth : (isExpanded ? 288 : 76),
+          x: isMobile ? (isMobileOpen ? 0 : -mobileWidth) : 0 
         }}
         transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-        className="fixed md:relative h-screen bg-[#09090b] text-zinc-400 flex flex-col border-r border-zinc-800 shadow-2xl z-50 print:hidden select-none"
+        className="fixed md:relative shrink-0 h-screen h-[100dvh] bg-[#09090b] text-zinc-400 flex flex-col border-r border-zinc-800 shadow-2xl z-50 print:hidden select-none"
       >
         {/* Botón de colapso en escritorio */}
         <button 
@@ -521,21 +550,21 @@ export const Sidebar = () => {
                           setSearchTerm('');
                         }}
                         onMouseEnter={() => setSelectedIndex(idx)}
-                        className={`w-full text-left flex items-center justify-between p-2.5 rounded-xl border transition-all duration-150 min-h-[46px] active:scale-[0.99] ${
+                        className={`w-full text-left flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-150 min-h-[46px] active:scale-[0.99] ${
                           isSelected
                             ? 'bg-zinc-800 border-yellow-500/80 text-white shadow-sm ring-1 ring-yellow-500/30'
                             : 'bg-zinc-900/50 border-zinc-800/80 text-zinc-300 hover:bg-zinc-800/40 hover:text-white'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0 mr-2">
-                          <Icon size={18} className={isSelected ? 'text-yellow-400' : 'text-zinc-400'} />
-                          <span className="text-xs font-medium truncate">
+                        <Icon size={18} className={`flex-shrink-0 ${isSelected ? 'text-yellow-400' : 'text-zinc-400'}`} />
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="text-xs font-medium leading-snug break-words">
                             {item.label}
                           </span>
+                          <span className="text-[10px] text-zinc-500 leading-tight mt-0.5 break-words">
+                            {item.category}
+                          </span>
                         </div>
-                        <span className="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-zinc-800/90 text-zinc-400 border border-zinc-700/50 whitespace-nowrap flex-shrink-0">
-                          {item.category}
-                        </span>
                       </button>
                     );
                   })}
@@ -630,7 +659,8 @@ export const Sidebar = () => {
                         {/* Cabecera del Acordeón */}
                         <button
                           onClick={() => handleToggleGroup(group.title)}
-                          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200 group text-left ${
+                          title={group.title}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-all duration-200 group text-left ${
                             isOpen
                               ? 'bg-zinc-800/80 text-white font-semibold shadow-sm border border-zinc-700/60'
                               : isGroupActive
@@ -638,18 +668,18 @@ export const Sidebar = () => {
                                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40 border border-transparent'
                           }`}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
                             <GroupIcon 
                               size={17} 
                               className={`flex-shrink-0 transition-colors ${
                                 isOpen || isGroupActive ? 'text-yellow-400' : 'text-zinc-500 group-hover:text-zinc-300'
                               }`} 
                             />
-                            <span className="text-xs tracking-tight truncate">
+                            <span className="text-xs leading-snug break-words">
                               {group.title}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 flex-shrink-0 ml-1">
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
                             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold transition-colors ${
                               isOpen ? 'bg-yellow-500/20 text-yellow-400' : 'bg-zinc-800 text-zinc-500'
                             }`}>
@@ -675,7 +705,7 @@ export const Sidebar = () => {
                                   key={item.path}
                                   onClick={() => handleItemClick(item)}
                                   title={item.label}
-                                  className={`w-full flex items-center relative px-2.5 py-2 rounded-xl transition-all duration-150 min-h-[46px] group active:scale-[0.99] text-left ${
+                                  className={`w-full flex items-center relative pl-2.5 pr-6 py-2 rounded-xl transition-all duration-150 min-h-[42px] group active:scale-[0.99] text-left ${
                                     isActive
                                       ? 'bg-zinc-800/90 text-white font-medium shadow-sm border border-yellow-500/30 ring-1 ring-yellow-500/20'
                                       : 'text-zinc-400 hover:bg-zinc-800/40 hover:text-zinc-200'
@@ -687,7 +717,7 @@ export const Sidebar = () => {
                                       isActive ? 'text-yellow-400' : 'text-zinc-500 group-hover:text-zinc-300'
                                     }`}
                                   />
-                                  <span className="ml-2.5 text-xs truncate">
+                                  <span className="ml-2.5 text-xs leading-snug break-words">
                                     {item.label}
                                   </span>
                                   {isActive && (
