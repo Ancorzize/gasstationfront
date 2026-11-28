@@ -1,5 +1,7 @@
-import React from "react";
-import { Banknote, Clock, AlertTriangle } from "lucide-react";
+import React, { useState } from "react";
+import { Banknote, Clock, AlertTriangle, Pencil, Check, X, Loader2 } from "lucide-react";
+import { shiftService } from "../services/shiftService";
+import { useToast } from "../../../context/ToastContext";
 
 const formatCurrency = (val) =>
   new Intl.NumberFormat("es-CO", {
@@ -28,11 +30,66 @@ export const ShiftDropsSummaryCard = ({
   totalDescargues = 0,
   efectivoTotal = 0,
   mode = "islero", // 'islero' | 'admin' | 'detalle'
+  canEdit = false,
+  turnoId = null,
+  onDropUpdated = null,
 }) => {
+  const { showToast } = useToast();
+  const [editingId, setEditingId] = useState(null);
+  const [editMontoInput, setEditMontoInput] = useState("");
+  const [editObservacion, setEditObservacion] = useState("");
+  const [savingId, setSavingId] = useState(null);
+
   const totalDesc = Math.round((Number(totalDescargues) || 0) * 100) / 100;
   const totalEfec = Math.round((Number(efectivoTotal) || 0) * 100) / 100;
   const efectivoRestante = Math.round((totalEfec - totalDesc) * 100) / 100;
   const excedeEfectivo = totalDesc > 0 && totalEfec < totalDesc;
+  const allowInlineEdit = Boolean(canEdit && turnoId);
+
+  const startEdit = (drop) => {
+    setEditingId(drop.id);
+    const montoEntero = Math.round(Number(drop.monto || 0));
+    setEditMontoInput(montoEntero > 0 ? montoEntero.toLocaleString("es-CO") : "");
+    setEditObservacion(drop.observacion || "");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditMontoInput("");
+    setEditObservacion("");
+  };
+
+  const handleSaveEdit = async (dropId) => {
+    const cleaned = String(editMontoInput || "")
+      .replace(/\./g, "")
+      .replace(",", ".");
+    const monto = parseFloat(cleaned);
+
+    if (!monto || isNaN(monto) || monto <= 0) {
+      showToast("Ingrese un monto válido mayor a cero.", "error");
+      return;
+    }
+
+    setSavingId(dropId);
+    try {
+      const res = await shiftService.updateShiftDrop(turnoId, dropId, {
+        monto,
+        observacion: editObservacion.trim() || null,
+      });
+
+      if (res && res.status) {
+        showToast("Descargue actualizado correctamente.", "success");
+        cancelEdit();
+        if (onDropUpdated) onDropUpdated(res.data);
+      } else {
+        showToast((res && res.message) || "No se pudo actualizar el descargue.", "error");
+      }
+    } catch {
+      showToast("Error de conexión al actualizar el descargue.", "error");
+    } finally {
+      setSavingId(null);
+    }
+  };
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
@@ -134,30 +191,106 @@ export const ShiftDropsSummaryCard = ({
                   <th className="py-2.5 px-3">Fecha y Hora</th>
                   <th className="py-2.5 px-3">Observación</th>
                   <th className="py-2.5 px-3 text-right">Monto</th>
+                  {allowInlineEdit && (
+                    <th className="py-2.5 px-3 text-center">Acción</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {descargues.map((d, index) => (
-                  <tr key={d.id || index} className="hover:bg-slate-50/70">
-                    <td className="py-2.5 px-3 font-bold text-slate-400">
-                      {index + 1}
-                    </td>
-                    <td className="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock size={12} className="text-slate-400" />
-                        {formatDateTime(d.fecha_descargue || d.created_at)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-600">
-                      {d.observacion || (
-                        <span className="text-slate-400 italic">Sin observación</span>
+                {descargues.map((d, index) => {
+                  const isRowEditing = allowInlineEdit && editingId === d.id;
+                  const isRowSaving = savingId === d.id;
+
+                  return (
+                    <tr
+                      key={d.id || index}
+                      className={isRowEditing ? "bg-amber-50/60" : "hover:bg-slate-50/70"}
+                    >
+                      <td className="py-2.5 px-3 font-bold text-slate-400">
+                        {index + 1}
+                      </td>
+                      <td className="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock size={12} className="text-slate-400" />
+                          {formatDateTime(d.fecha_descargue || d.created_at)}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-600">
+                        {isRowEditing ? (
+                          <input
+                            type="text"
+                            maxLength={255}
+                            value={editObservacion}
+                            onChange={(e) => setEditObservacion(e.target.value)}
+                            disabled={isRowSaving}
+                            placeholder="Observación opcional..."
+                            className="w-full px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white text-xs text-slate-800 outline-none focus:border-zinc-900"
+                          />
+                        ) : (
+                          d.observacion || (
+                            <span className="text-slate-400 italic">Sin observación</span>
+                          )
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-black text-slate-900 whitespace-nowrap">
+                        {isRowEditing ? (
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={editMontoInput}
+                            onChange={(e) => {
+                              const raw = e.target.value.replace(/[^\d]/g, "");
+                              setEditMontoInput(raw ? Number(raw).toLocaleString("es-CO") : "");
+                            }}
+                            disabled={isRowSaving}
+                            className="w-32 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white text-right text-xs font-black text-slate-900 outline-none focus:border-zinc-900"
+                          />
+                        ) : (
+                          formatCurrency(d.monto)
+                        )}
+                      </td>
+                      {allowInlineEdit && (
+                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          {isRowEditing ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={isRowSaving}
+                                onClick={() => handleSaveEdit(d.id)}
+                                className="p-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+                                title="Guardar cambio"
+                              >
+                                {isRowSaving ? (
+                                  <Loader2 size={12} className="animate-spin" />
+                                ) : (
+                                  <Check size={12} />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isRowSaving}
+                                onClick={cancelEdit}
+                                className="p-1.5 rounded-lg bg-slate-200 text-slate-600 hover:bg-slate-300 disabled:opacity-50 transition-colors"
+                                title="Cancelar edición"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => startEdit(d)}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-amber-100 transition-colors"
+                              title="Editar descargue"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                          )}
+                        </td>
                       )}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-black text-slate-900 whitespace-nowrap">
-                      {formatCurrency(d.monto)}
-                    </td>
-                  </tr>
-                ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

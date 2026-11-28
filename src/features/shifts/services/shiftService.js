@@ -157,4 +157,13 @@ export const shiftService = {
     });
     return res.json();
   },
+
+  updateShiftDrop: async (turnoId, descargueId, data) => {
+    const res = await fetch(`${API_URL}/turnos-islero/${turnoId}/descargues/${descargueId}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(data)
+    });
+    return res.json();
+  },
 };

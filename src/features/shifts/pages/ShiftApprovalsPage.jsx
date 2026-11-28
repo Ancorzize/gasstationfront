@@ -1072,6 +1072,20 @@ export const ShiftApprovalsPage = () => {
                 descargues={revisionData?.descargues || []}
                 totalDescargues={revisionData?.total_descargues || 0}
                 efectivoTotal={efectivoTotalCierre}
+                canEdit={hasPermission("aprobar_cierres_turnos_islero")}
+                turnoId={selectedTurno?.id}
+                onDropUpdated={(data) => {
+                  setRevisionData((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          descargues: data?.descargues || prev.descargues,
+                          total_descargues:
+                            data?.total_descargues ?? prev.total_descargues,
+                        }
+                      : prev
+                  );
+                }}
               />
 
               <ShiftOperationsSection
