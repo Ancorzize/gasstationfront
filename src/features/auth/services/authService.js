@@ -28,6 +28,28 @@ export const authService = {
     }
   },
 
+  loginWithQr: async (qrToken) => {
+    const response = await fetch(`${API_URL}/auth/login-qr`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({ qr_token: qrToken }),
+    });
+
+    const result = await response.json();
+
+    if (result.status === true) {
+      localStorage.setItem('token', result.data.token);
+      localStorage.setItem('user', JSON.stringify(result.data.user));
+      localStorage.removeItem('permissions');
+      return result;
+    }
+
+    throw new Error(result.message || 'Código QR no válido');
+  },
+
   logout: () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');

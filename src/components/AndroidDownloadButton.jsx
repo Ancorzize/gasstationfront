@@ -95,25 +95,28 @@ const fetchApkDownloadInfo = async () => {
  */
 export const AndroidDownloadButton = ({ variant = 'inline', className = '' }) => {
   const [downloadUrl, setDownloadUrl] = useState(null);
-  const [isAndroid, setIsAndroid] = useState(false);
+  const [isAndroid] = useState(() => isAndroidBrowser());
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
   const location = useLocation();
+  const onLoginRoute = isLoginRoute(location.pathname);
 
   useEffect(() => {
-    // 1. Verificar si es exclusivamente navegador Android
-    const androidDetected = isAndroidBrowser();
-    setIsAndroid(androidDetected);
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const handleChange = (e) => setIsMobileViewport(e.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
 
-    if (!androidDetected) {
+  useEffect(() => {
+    // 1. Solo mostrar en la pantalla de Login y en modo móvil Android
+    if (!isAndroid || !onLoginRoute || !isMobileViewport) {
       return;
     }
 
-    // 2. Evitar solicitudes HTTP duplicadas:
-    // La instancia floating NO debe ejecutar ninguna consulta cuando se encuentre en la pantalla de Login.
-    if (variant === 'floating' && isLoginRoute(location.pathname)) {
-      return;
-    }
-
-    // 3. Consultar mediante la caché compartida en memoria
+    // 2. Consultar mediante la caché compartida en memoria
     let isMounted = true;
     fetchApkDownloadInfo()
       .then((info) => {
@@ -128,19 +131,14 @@ export const AndroidDownloadButton = ({ variant = 'inline', className = '' }) =>
     return () => {
       isMounted = false;
     };
-  }, [variant, location.pathname]);
+  }, [isAndroid, onLoginRoute, isMobileViewport]);
 
-  // Si no es navegador Android o no hay URL disponible, no renderizar nada
-  if (!isAndroid || !downloadUrl) {
+  // Solo renderizar en Login, en navegador Android y en pantalla móvil (< 768px)
+  if (!onLoginRoute || !isAndroid || !isMobileViewport || !downloadUrl) {
     return null;
   }
 
-  // Si es la variante flotante y estamos en la ruta de Login (normalizada), no mostrar
-  if (variant === 'floating' && isLoginRoute(location.pathname)) {
-    return null;
-  }
-
-  // Variante flotante (para pantallas privadas o navegación global móvil)
+  // Variante flotante (solo en Login y pantalla móvil)
   if (variant === 'floating') {
     return (
       <div className={`fixed bottom-4 right-4 z-50 md:hidden animate-in fade-in slide-in-from-bottom-4 duration-300 ${className}`}>
@@ -160,9 +158,9 @@ export const AndroidDownloadButton = ({ variant = 'inline', className = '' }) =>
     );
   }
 
-  // Variante inline (integrada dentro de la tarjeta de inicio de sesión)
+  // Variante inline (integrada dentro de la tarjeta de inicio de sesión, solo móvil)
   return (
-    <div className={`w-full ${className}`}>
+    <div className={`w-full md:hidden ${className}`}>
       <a
         href={downloadUrl}
         target="_blank"

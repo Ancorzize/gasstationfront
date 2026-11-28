@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { User, Mail, Lock, ShieldCheck, Save, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { profileService } from '../services/profileService';
 import { useToast } from '../../../context/ToastContext';
+import { UserQrCard } from '../../../components/UserQrCard';
 
 
 export const ProfilePage = () => {
@@ -192,6 +193,15 @@ export const ProfilePage = () => {
           </div>
         </div>
       </form>
+
+      {/* Sección de Código QR personal para inicio de sesión */}
+      <UserQrCard
+        fetchQr={profileService.getMyQr}
+        regenerateQr={profileService.regenerateMyQr}
+        canRegenerate={true}
+        userName={formData.name}
+        subtitle="Tu código QR personal se genera automáticamente. Descárgalo para imprimirlo e iniciar sesión escaneándolo."
+      />
     </div>
   );
 };

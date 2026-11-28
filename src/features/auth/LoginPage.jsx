@@ -6,10 +6,12 @@ import { companyService } from '../settings/services/companyService';
 import fondoImage from '../../images/fondo1.jpg';
 import logoDefault from '../../images/logoGranjas.png';
 import { useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2, KeyRound, QrCode } from 'lucide-react';
 import { AndroidDownloadButton } from '../../components/AndroidDownloadButton';
+import { QrLoginScanner } from './components/QrLoginScanner';
 
 export const LoginPage = () => {
+  const [loginMode, setLoginMode] = useState('credentials');
   const [credentials, setCredentials] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -69,6 +71,28 @@ export const LoginPage = () => {
     }
   };
 
+  const handleQrLogin = async (qrToken) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await authService.loginWithQr(qrToken);
+      if (response.status) {
+        const rol = response.data?.rol;
+
+        if (rol === 'islero') {
+          navigate('/operacion/turnos');
+        } else {
+          navigate('/dashboard');
+        }
+      }
+    } catch (err) {
+      setError(err.message || "Código QR no válido");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div 
      className="min-h-screen flex items-center justify-center p-4 bg-cover bg-center bg-no-repeat"
@@ -79,7 +103,7 @@ export const LoginPage = () => {
     >
       <div className="max-w-md w-full bg-zinc-900/40 backdrop-blur-xl p-10 rounded-[3rem] border border-white/5 shadow-2xl">
         
-        <div className="flex flex-col items-center mb-10">
+        <div className="flex flex-col items-center mb-8">
           <div className="w-64 h-32 flex items-center justify-center overflow-hidden">
             <img 
               src={companyConfig.logo_url || logoDefault} 
@@ -95,43 +119,79 @@ export const LoginPage = () => {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {error && (
-            <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-3 rounded-2xl text-xs text-center font-bold uppercase tracking-wider">
-              {error}
-            </div>
-          )}
+        {/* Selector de método de acceso */}
+        <div className="grid grid-cols-2 gap-1.5 p-1 mb-6 rounded-2xl bg-white/5 border border-white/10">
+          <button
+            type="button"
+            onClick={() => {
+              setLoginMode('credentials');
+              setError(null);
+            }}
+            className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
+              loginMode === 'credentials'
+                ? 'bg-yellow-500 text-black shadow-md'
+                : 'text-zinc-300 hover:text-white'
+            }`}
+          >
+            <KeyRound size={14} /> Correo
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setLoginMode('qr');
+              setError(null);
+            }}
+            className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
+              loginMode === 'qr'
+                ? 'bg-yellow-500 text-black shadow-md'
+                : 'text-zinc-300 hover:text-white'
+            }`}
+          >
+            <QrCode size={14} /> Código QR
+          </button>
+        </div>
 
-          <Input 
-            label="Usuario / Email"
-            name="email"
-            type="email"
-            value={credentials.email}
-            onChange={handleChange}
-            required
-            className="bg-white/5 border-white/10 text-white rounded-2xl"
-          />
-
-          <Input 
-            label="Contraseña"
-            name="password"
-            type="password"
-            value={credentials.password}
-            onChange={handleChange}
-            required
-            className="bg-white/5 border-white/10 text-white rounded-2xl"
-          />
-
-          <div className="pt-4">
-            <Button 
-              type="submit" 
-              disabled={loading}
-              className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-black py-4 rounded-2xl shadow-xl transition-all"
-            >
-              {loading ? <Loader2 className="animate-spin mx-auto" size={20} /> : "INICIAR SESIÓN"}
-            </Button>
+        {error && (
+          <div className="mb-5 bg-red-500/10 border border-red-500/20 text-red-400 p-3 rounded-2xl text-xs text-center font-bold uppercase tracking-wider">
+            {error}
           </div>
-        </form>
+        )}
+
+        {loginMode === 'credentials' ? (
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <Input 
+              label="Usuario / Email"
+              name="email"
+              type="email"
+              value={credentials.email}
+              onChange={handleChange}
+              required
+              className="bg-white/5 border-white/10 text-white rounded-2xl"
+            />
+
+            <Input 
+              label="Contraseña"
+              name="password"
+              type="password"
+              value={credentials.password}
+              onChange={handleChange}
+              required
+              className="bg-white/5 border-white/10 text-white rounded-2xl"
+            />
+
+            <div className="pt-4">
+              <Button 
+                type="submit" 
+                disabled={loading}
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-black py-4 rounded-2xl shadow-xl transition-all"
+              >
+                {loading ? <Loader2 className="animate-spin mx-auto" size={20} /> : "INICIAR SESIÓN"}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <QrLoginScanner onScan={handleQrLogin} loading={loading} />
+        )}
 
         {/* Botón de descarga de APK para dispositivos móviles */}
         <div className="mt-4">

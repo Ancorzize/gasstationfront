@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { userService } from './services/userService';
-import { Plus, Edit2, Trash2, Power, Shield, Loader2, UserCircle, Warehouse } from 'lucide-react';
+import { Plus, Edit2, Trash2, Power, Shield, Loader2, UserCircle, Warehouse, QrCode, X } from 'lucide-react';
 import { UserModal } from './components/UserModal';
 import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../../shared/components/ConfirmModal';
 import { usePermissions } from '../../hooks/usePermissions';
+import { UserQrCard } from '../../components/UserQrCard';
 
 export const UserListPage = () => {
   const [users, setUsers] = useState([]);
@@ -16,6 +17,9 @@ export const UserListPage = () => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Estado para modal de QR de acceso del usuario
+  const [qrUser, setQrUser] = useState(null);
 
   const { showToast } = useToast();
   const { hasPermission } = usePermissions();
@@ -168,6 +172,15 @@ export const UserListPage = () => {
                       </td>
                       <td className="p-4">
                         <div className="flex items-center justify-center gap-1 md:gap-2">
+                          {(hasPermission('ver_usuarios') || hasPermission('editar_usuarios')) && (
+                            <button
+                              onClick={() => setQrUser(user)}
+                              className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all"
+                              title="Código QR de acceso"
+                            >
+                              <QrCode size={16} />
+                            </button>
+                          )}
                           {hasPermission('editar_usuarios') && (
                             <button 
                               onClick={() => handleEdit(user)}
@@ -221,6 +234,36 @@ export const UserListPage = () => {
         message={`¿Estás seguro de eliminar a "${userToDelete?.name}"? Esta acción no se puede deshacer.`}
         loading={deleting}
       />
+
+      {qrUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={() => setQrUser(null)}
+        >
+          <div
+            className="relative w-full max-w-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setQrUser(null)}
+              className="absolute top-5 right-5 z-10 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              title="Cerrar"
+            >
+              <X size={18} />
+            </button>
+
+            <UserQrCard
+              key={qrUser.id}
+              fetchQr={() => userService.getUserQr(qrUser.id)}
+              regenerateQr={() => userService.regenerateUserQr(qrUser.id)}
+              canRegenerate={hasPermission('editar_usuarios')}
+              userName={qrUser.name}
+              subtitle={`Código QR de acceso para ${qrUser.name}. Descárgalo para imprimirlo o regénéralo si fue extraviado.`}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

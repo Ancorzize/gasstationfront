@@ -14,5 +14,21 @@ export const profileService = {
       body: JSON.stringify(data)
     });
     return res.json();
+  },
+
+  getMyQr: async () => {
+    const res = await fetch(`${API_URL}/perfil/qr`, {
+      method: 'GET',
+      headers: getHeaders()
+    });
+    return res.json();
+  },
+
+  regenerateMyQr: async () => {
+    const res = await fetch(`${API_URL}/perfil/qr/regenerar`, {
+      method: 'POST',
+      headers: getHeaders()
+    });
+    return res.json();
   }
 };

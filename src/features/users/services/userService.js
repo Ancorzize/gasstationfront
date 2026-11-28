@@ -81,5 +81,29 @@ export const userService = {
       body: JSON.stringify({ is_active: newStatus })
     });
     return await response.json();
+  },
+
+  getUserQr: async (id) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${API_URL}/usuarios/${id}/qr`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json'
+      }
+    });
+    return await response.json();
+  },
+
+  regenerateUserQr: async (id) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${API_URL}/usuarios/${id}/qr/regenerar`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json'
+      }
+    });
+    return await response.json();
   }
 };
