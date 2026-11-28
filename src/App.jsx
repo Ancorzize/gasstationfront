@@ -39,6 +39,7 @@ import { StationListPage } from "./features/stations/pages/StationListPage";
 import { PumpListPage } from "./features/stations/pages/PumpListPage";
 import { HoseListPage } from "./features/stations/pages/HoseListPage";
 import { ShiftManagementPage } from "./features/shifts/pages/ShiftManagementPage";
+import { IslandInventoryTicketView } from "./features/shifts/pages/IslandInventoryTicketView";
 import { ShiftSummaryPage } from "./features/shifts/pages/ShiftSummaryPage";
 import { ShiftClosingPage } from "./features/shifts/pages/ShiftClosingPage";
 import { FuelSalesPage } from "./features/sales/pages/FuelSalesPage";
@@ -574,6 +575,15 @@ function App() {
                 <FuelInvoiceView />
               </MainLayout>
             } 
+          />
+
+          <Route
+            path="/operacion/inventario-isla"
+            element={
+              <MainLayout>
+                <IslandInventoryTicketView />
+              </MainLayout>
+            }
           />
 
           <Route path="/" element={<Navigate to="/login" replace />} />

@@ -57,6 +57,13 @@ export const inventoryService = {
     return res.json();
   },
 
+  getMyWarehouseStock: async () => {
+    const res = await fetch(`${API_URL}/inventarios/mi-bodega`, {
+      headers: getHeaders()
+    });
+    return res.json();
+  },
+
   createTransferBulk: async (data) => {
     const res = await fetch(`${API_URL}/movimientos-inventario/masivo`, {
       method: 'POST',

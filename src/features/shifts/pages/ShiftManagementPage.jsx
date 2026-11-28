@@ -13,6 +13,7 @@ import {
   History,
   ArrowLeft,
   Banknote,
+  Printer,
 } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { useToast } from "../../../context/ToastContext";
@@ -104,14 +105,32 @@ export const ShiftManagementPage = () => {
               </p>
             </div>
 
-            {/* Botón "Mis Turnos" */}
-            <button
-              onClick={() => setCurrentView("mis_turnos")}
-              className="relative inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-800 px-5 py-3 rounded-2xl font-black uppercase text-[10px] tracking-wider hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm self-start md:self-auto"
-            >
-              <History size={16} className="text-yellow-500" />
-              Mis Turnos
-            </button>
+            {/* Botones superiores: Inventario Isla y Mis Turnos */}
+            <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+              <button
+                type="button"
+                onClick={() =>
+                  navigate("/operacion/inventario-isla", {
+                    state: {
+                      estacionNombre: currentShift?.estacion?.nombre || "",
+                      turnoId: currentShift?.id || null,
+                    },
+                  })
+                }
+                className="relative inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-800 px-4 py-3 rounded-2xl font-black uppercase text-[10px] tracking-wider hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
+              >
+                <Printer size={16} className="text-blue-600" />
+                Imprimir Inventario Isla
+              </button>
+
+              <button
+                onClick={() => setCurrentView("mis_turnos")}
+                className="relative inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-800 px-5 py-3 rounded-2xl font-black uppercase text-[10px] tracking-wider hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
+              >
+                <History size={16} className="text-yellow-500" />
+                Mis Turnos
+              </button>
+            </div>
           </header>
 
           {!currentShift ? (
