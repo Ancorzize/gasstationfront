@@ -133,74 +133,62 @@ export const IslandInventoryTicketView = () => {
           <p className="text-xs font-bold text-red-600">{error}</p>
         </div>
       ) : (
-        /* Ticket térmico 58mm */
-        <div className="invoice-container bg-white w-full max-w-[58mm] mx-auto p-2 text-black font-sans text-[11px] font-bold shadow-md print:shadow-none print:w-full">
+        /* Ticket térmico 58mm ultra-compacto */
+        <div className="invoice-container bg-white w-full max-w-[58mm] mx-auto p-1 text-black font-sans text-[9px] font-bold leading-tight shadow-md print:shadow-none print:w-full">
           {/* Cabecera */}
-          <div className="text-center pb-2.5 border-b-2 border-dashed border-black space-y-0.5">
-            <h1 className="text-xs font-black uppercase text-black">
+          <div className="text-center pb-1 border-b border-dashed border-black leading-tight">
+            <h1 className="text-[10px] font-black uppercase text-black leading-tight">
               {shiftMeta.estacionNombre || 'ESTACIÓN DE SERVICIO'}
             </h1>
-            <p className="text-[10px] font-black uppercase text-black">
-              ENTREGA INVENTARIO ISLA
-            </p>
-            <p className="text-[10px] font-bold uppercase text-black">
-              {bodegaNombre}
+            <p className="text-[9px] font-black uppercase text-black leading-tight">
+              INVENTARIO ISLA · {bodegaNombre}
             </p>
           </div>
 
           {/* Datos del turno / entrega */}
-          <div className="py-2 border-b-2 border-dashed border-black space-y-1 text-[10px] font-bold">
-            <div className="flex justify-between gap-2">
+          <div className="py-1 border-b border-dashed border-black text-[8.5px] font-bold leading-tight space-y-0.5">
+            <div className="flex justify-between gap-1">
               <span>FECHA:</span>
               <span className="text-right">{printedAt.toLocaleString('es-CO')}</span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex justify-between gap-1">
               <span>ENTREGA:</span>
-              <span className="text-right uppercase">{user?.name || 'Islero'}</span>
+              <span className="text-right uppercase truncate">{user?.name || 'Islero'}</span>
             </div>
             {shiftMeta.turnoId && (
-              <div className="flex justify-between gap-2">
-                <span>TURNO N°:</span>
+              <div className="flex justify-between gap-1">
+                <span>TURNO:</span>
                 <span className="text-right">#{shiftMeta.turnoId}</span>
               </div>
             )}
           </div>
 
-          {/* Listado de productos */}
-          <div className="py-2 border-b-2 border-dashed border-black">
-            <div className="flex justify-between text-[9px] font-black uppercase pb-1 border-b border-black">
+          {/* Listado de productos (1 sola línea por producto, sin código ni FIS) */}
+          <div className="py-1 border-b border-dashed border-black">
+            <div className="flex justify-between text-[8.5px] font-black uppercase pb-0.5 border-b border-black">
               <span className="flex-1 pr-1">PRODUCTO</span>
-              <span className="w-10 text-right">SIS</span>
-              <span className="w-10 text-right">FIS</span>
+              <span className="w-8 text-right">CANT</span>
             </div>
 
             {filteredItems.length === 0 ? (
-              <div className="py-4 text-center text-[10px] font-bold flex flex-col items-center gap-1">
-                <Package size={16} className="print:hidden" />
+              <div className="py-2 text-center text-[8.5px] font-bold flex flex-col items-center gap-1">
+                <Package size={14} className="print:hidden" />
                 <span>Sin productos disponibles en esta isla.</span>
               </div>
             ) : (
-              <div className="divide-y divide-dashed divide-black/40">
+              <div>
                 {filteredItems.map((item) => {
                   const prod = item.producto || {};
-                  const abrev = prod?.unidad_medida?.abreviatura || '';
                   return (
-                    <div key={item.id} className="py-1.5 flex items-start justify-between gap-1 text-[10px] leading-tight">
-                      <div className="flex-1 pr-1 break-words">
-                        <div className="font-black uppercase text-black">
-                          {prod.nombre || `Producto #${item.producto_id}`}
-                        </div>
-                        {prod.codigo && (
-                          <div className="text-[8px] font-bold text-black">
-                            COD: {prod.codigo}{abrev ? ` · ${abrev}` : ''}
-                          </div>
-                        )}
-                      </div>
-                      <span className="w-10 text-right font-black shrink-0">
-                        {formatQty(item.cantidad)}
+                    <div
+                      key={item.id}
+                      className="py-[1.5px] flex items-center justify-between gap-1 text-[8.5px] leading-tight border-b border-dotted border-black/30 last:border-b-0"
+                    >
+                      <span className="flex-1 min-w-0 truncate whitespace-nowrap font-bold uppercase text-black">
+                        {prod.nombre || `Producto #${item.producto_id}`}
                       </span>
-                      <span className="w-10 text-right font-bold shrink-0">
-                        ____
+                      <span className="w-8 text-right font-black shrink-0">
+                        {formatQty(item.cantidad)}
                       </span>
                     </div>
                   );
@@ -209,31 +197,22 @@ export const IslandInventoryTicketView = () => {
             )}
           </div>
 
-          {/* Resumen */}
-          <div className="py-2 border-b-2 border-dashed border-black space-y-1 text-[10px] font-black">
-            <div className="flex justify-between">
-              <span>REFERENCIAS:</span>
-              <span>{filteredItems.length}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>TOTAL UNIDADES:</span>
-              <span>{formatQty(totalUnidades)}</span>
-            </div>
+          {/* Resumen en una sola línea */}
+          <div className="py-1 border-b border-dashed border-black flex justify-between text-[8.5px] font-black">
+            <span>REF: {filteredItems.length}</span>
+            <span>UND: {formatQty(totalUnidades)}</span>
           </div>
 
-          {/* Firmas de entrega de turno */}
-          <div className="pt-4 pb-2 space-y-5 text-[10px] font-black">
-            <div>
-              <p className="mb-3">ENTREGA (SALIENTE):</p>
-              <div className="border-b border-black w-full" />
+          {/* Firmas compactas de entrega de turno */}
+          <div className="pt-2 pb-1 space-y-2.5 text-[8.5px] font-black leading-tight">
+            <div className="flex items-end gap-1">
+              <span className="shrink-0">ENTREGA:</span>
+              <div className="border-b border-black flex-1" />
             </div>
-            <div>
-              <p className="mb-3">RECIBE (ENTRANTE):</p>
-              <div className="border-b border-black w-full" />
+            <div className="flex items-end gap-1">
+              <span className="shrink-0">RECIBE:</span>
+              <div className="border-b border-black flex-1" />
             </div>
-            <p className="text-center text-[8px] uppercase pt-1">
-              Verificar conteo físico al recibir turno
-            </p>
           </div>
         </div>
       )}
