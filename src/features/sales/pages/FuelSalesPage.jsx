@@ -36,6 +36,15 @@ export const FuelSalesPage = () => {
   const [usarAnticipo, setUsarAnticipo] = useState(false);
   const [montoAnticipo, setMontoAnticipo] = useState('');
   const [showClientSelect, setShowClientSelect] = useState(false);
+  const [modoDespacho, setModoDespacho] = useState('monto'); // 'monto' | 'galones'
+  const [cantidadGalones, setCantidadGalones] = useState('');
+
+  const parseGalones = (raw) => {
+    if (raw === '' || raw === null || raw === undefined) return 0;
+    const normalized = String(raw).replace(',', '.');
+    const num = parseFloat(normalized);
+    return isNaN(num) ? 0 : num;
+  };
 
   useEffect(() => {
     const loadShiftData = async () => {
@@ -153,9 +162,19 @@ export const FuelSalesPage = () => {
 
     setLoading(true);
     try {
+      const galonesNum = modoDespacho === 'galones'
+        ? Math.round(parseGalones(cantidadGalones) * 1000) / 1000
+        : null;
+
+      if (modoDespacho === 'galones' && (!galonesNum || galonesNum <= 0)) {
+        setLoading(false);
+        return showToast("Debes ingresar una cantidad de galones válida mayor a cero", "error");
+      }
+
       const payload = {
         ...formData,
         monto: totalMonto,
+        ...(modoDespacho === 'galones' ? { cantidad_galones: galonesNum } : {}),
         usar_anticipo: anticipoValor > 0,
         monto_anticipo: anticipoValor > 0 ? anticipoValor : null,
       };
@@ -204,7 +223,19 @@ export const FuelSalesPage = () => {
               return (
                 <button
                   key={m.id} type="button"
-                  onClick={() => setFormData({ ...formData, manguera_id: m.id })}
+                  onClick={() => {
+                    const nextPrecio = Number(m.precio_congelado || 0);
+                    setFormData((prev) => {
+                      if (modoDespacho === 'galones') {
+                        const gal = Math.round(parseGalones(cantidadGalones) * 1000) / 1000;
+                        const calcMonto = gal > 0 && nextPrecio > 0
+                          ? String(Math.round(gal * nextPrecio * 100) / 100)
+                          : '';
+                        return { ...prev, manguera_id: m.id, monto: calcMonto };
+                      }
+                      return { ...prev, manguera_id: m.id };
+                    });
+                  }}
                   className={`p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-1 ${
                     isSelected ? 'border-zinc-900 bg-zinc-900 text-white shadow-lg' : 'border-slate-50 bg-slate-50 text-slate-400 hover:border-slate-200'
                   }`}
@@ -483,29 +514,138 @@ export const FuelSalesPage = () => {
           </div>
         )}
 
-        <div className="space-y-2">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Monto a Despachar ($)</label>
-          <div className="relative">
-            <DollarSign className="absolute left-6 top-6 text-emerald-500" size={24} />
-            <input
-              type="text" 
-              required 
-              placeholder="0"
-              className="w-full pl-16 pr-8 py-6 bg-slate-50 border border-slate-100 rounded-[2rem] text-3xl font-black outline-none focus:border-zinc-900 transition-all text-slate-800"
-              value={formData.monto ? Number(formData.monto).toLocaleString('es-ES') : ''}
-              onChange={(e) => {
-                const rawValue = e.target.value.replace(/\D/g, "");
-                setFormData({ ...formData, monto: rawValue });
-              }}
-            />
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-2">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">
+              {modoDespacho === 'galones' ? 'Cantidad a Despachar (Galones)' : 'Monto a Despachar ($)'}
+            </label>
+            <div className="inline-flex p-1 bg-slate-100 rounded-2xl border border-slate-200 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  setModoDespacho('monto');
+                  setCantidadGalones('');
+                }}
+                className={`px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase transition-all ${
+                  modoDespacho === 'monto'
+                    ? 'bg-zinc-900 text-white shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Por Dinero ($)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModoDespacho('galones');
+                  const precio = Number(manguerasTurno.find(m => m.id === formData.manguera_id)?.precio_congelado || 0);
+                  const montoActual = parseFloat(formData.monto) || 0;
+                  if (montoActual > 0 && precio > 0) {
+                    const galEst = Math.round((montoActual / precio) * 1000) / 1000;
+                    setCantidadGalones(String(galEst));
+                    setFormData(prev => ({ ...prev, monto: String(Math.round(galEst * precio * 100) / 100) }));
+                  } else {
+                    setCantidadGalones('');
+                    setFormData(prev => ({ ...prev, monto: '' }));
+                  }
+                }}
+                className={`px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase transition-all ${
+                  modoDespacho === 'galones'
+                    ? 'bg-zinc-900 text-white shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Por Galones (GAL)
+              </button>
+            </div>
           </div>
-          {formData.manguera_id && (
-            <p className="text-[9px] font-bold text-slate-400 ml-6 uppercase">
-              Precio actual por galón: <span className="text-zinc-600">
-                ${Number(manguerasTurno.find(m => m.id === formData.manguera_id)?.precio_congelado).toLocaleString()}
-              </span>
-            </p>
+
+          {modoDespacho === 'monto' ? (
+            <div className="relative">
+              <DollarSign className="absolute left-6 top-6 text-emerald-500" size={24} />
+              <input
+                type="text"
+                required
+                placeholder="0"
+                className="w-full pl-16 pr-8 py-6 bg-slate-50 border border-slate-100 rounded-[2rem] text-3xl font-black outline-none focus:border-zinc-900 transition-all text-slate-800"
+                value={formData.monto ? Number(formData.monto).toLocaleString('es-ES') : ''}
+                onChange={(e) => {
+                  const rawValue = e.target.value.replace(/\D/g, "");
+                  setFormData({ ...formData, monto: rawValue });
+                }}
+              />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="relative">
+                <Fuel className="absolute left-6 top-6 text-amber-500" size={24} />
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  placeholder="0.000"
+                  disabled={!formData.manguera_id}
+                  className="w-full pl-16 pr-20 py-6 bg-slate-50 border border-slate-100 rounded-[2rem] text-3xl font-black outline-none focus:border-zinc-900 transition-all text-slate-800 disabled:opacity-50"
+                  value={cantidadGalones}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/[^0-9.,]/g, "");
+                    const normalized = cleaned.replace(',', '.');
+                    const parts = normalized.split('.');
+                    const safeVal = parts.length > 2
+                      ? `${parts[0]}.${parts.slice(1).join('')}`
+                      : (parts[1] && parts[1].length > 3 ? `${parts[0]}.${parts[1].slice(0, 3)}` : cleaned);
+                    setCantidadGalones(safeVal);
+
+                    const precio = Number(manguerasTurno.find(m => m.id === formData.manguera_id)?.precio_congelado || 0);
+                    const gal = Math.round(parseGalones(safeVal) * 1000) / 1000;
+                    const calcMonto = gal > 0 && precio > 0
+                      ? String(Math.round(gal * precio * 100) / 100)
+                      : '';
+                    setFormData(prev => ({ ...prev, monto: calcMonto }));
+                  }}
+                />
+                <span className="absolute right-6 top-7 text-xs font-black text-slate-400 uppercase">
+                  GAL
+                </span>
+              </div>
+
+              {!formData.manguera_id ? (
+                <p className="text-[10px] font-bold text-amber-600 ml-6 uppercase">
+                  Seleccione primero una manguera para calcular el monto automáticamente.
+                </p>
+              ) : (
+                <div className="px-6 py-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+                  <span className="text-[10px] font-black text-emerald-700 uppercase tracking-wider">
+                    Monto Calculado a Cobrar
+                  </span>
+                  <span className="text-xl font-black text-emerald-900">
+                    $ {Number(formData.monto || 0).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
+
+          {formData.manguera_id && (() => {
+            const precioActual = Number(manguerasTurno.find(m => m.id === formData.manguera_id)?.precio_congelado || 0);
+            const galEstimados = modoDespacho === 'monto' && precioActual > 0 && Number(formData.monto) > 0
+              ? (Math.round((Number(formData.monto) / precioActual) * 1000) / 1000).toLocaleString('es-CO', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+              : null;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-6">
+                <p className="text-[9px] font-bold text-slate-400 uppercase">
+                  Precio actual por galón: <span className="text-zinc-600">
+                    ${precioActual.toLocaleString('es-CO')}
+                  </span>
+                </p>
+                {galEstimados && (
+                  <p className="text-[9px] font-bold text-slate-500 uppercase">
+                    Galones estimados: <span className="text-zinc-800 font-black">{galEstimados} GAL</span>
+                  </p>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         <div className="space-y-2">
