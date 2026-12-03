@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Banknote, Clock, AlertTriangle, Pencil, Check, X, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Banknote, Clock, AlertTriangle, Pencil, Check, X, Loader2, Printer } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { useToast } from "../../../context/ToastContext";
 
@@ -32,13 +33,29 @@ export const ShiftDropsSummaryCard = ({
   mode = "islero", // 'islero' | 'admin' | 'detalle'
   canEdit = false,
   turnoId = null,
+  estacionNombre = "",
+  usuarioNombre = "",
   onDropUpdated = null,
 }) => {
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const [editingId, setEditingId] = useState(null);
   const [editMontoInput, setEditMontoInput] = useState("");
   const [editObservacion, setEditObservacion] = useState("");
   const [savingId, setSavingId] = useState(null);
+
+  const handleReprintDrop = (drop) => {
+    navigate("/operacion/descargue-comprobante", {
+      state: {
+        drop,
+        shiftId: turnoId || drop?.turno_islero_id || null,
+        estacionNombre,
+        usuarioNombre,
+        isReprint: true,
+        autoPrint: false,
+      },
+    });
+  };
 
   const totalDesc = Math.round((Number(totalDescargues) || 0) * 100) / 100;
   const totalEfec = Math.round((Number(efectivoTotal) || 0) * 100) / 100;
@@ -191,9 +208,7 @@ export const ShiftDropsSummaryCard = ({
                   <th className="py-2.5 px-3">Fecha y Hora</th>
                   <th className="py-2.5 px-3">Observación</th>
                   <th className="py-2.5 px-3 text-right">Monto</th>
-                  {allowInlineEdit && (
-                    <th className="py-2.5 px-3 text-center">Acción</th>
-                  )}
+                  <th className="py-2.5 px-3 text-center">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -249,45 +264,55 @@ export const ShiftDropsSummaryCard = ({
                           formatCurrency(d.monto)
                         )}
                       </td>
-                      {allowInlineEdit && (
-                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                          {isRowEditing ? (
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={isRowSaving}
-                                onClick={() => handleSaveEdit(d.id)}
-                                className="p-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
-                                title="Guardar cambio"
-                              >
-                                {isRowSaving ? (
-                                  <Loader2 size={12} className="animate-spin" />
-                                ) : (
-                                  <Check size={12} />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isRowSaving}
-                                onClick={cancelEdit}
-                                className="p-1.5 rounded-lg bg-slate-200 text-slate-600 hover:bg-slate-300 disabled:opacity-50 transition-colors"
-                                title="Cancelar edición"
-                              >
-                                <X size={12} />
-                              </button>
-                            </div>
-                          ) : (
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        {isRowEditing ? (
+                          <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => startEdit(d)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-amber-100 transition-colors"
-                              title="Editar descargue"
+                              disabled={isRowSaving}
+                              onClick={() => handleSaveEdit(d.id)}
+                              className="p-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+                              title="Guardar cambio"
                             >
-                              <Pencil size={13} />
+                              {isRowSaving ? (
+                                <Loader2 size={12} className="animate-spin" />
+                              ) : (
+                                <Check size={12} />
+                              )}
                             </button>
-                          )}
-                        </td>
-                      )}
+                            <button
+                              type="button"
+                              disabled={isRowSaving}
+                              onClick={cancelEdit}
+                              className="p-1.5 rounded-lg bg-slate-200 text-slate-600 hover:bg-slate-300 disabled:opacity-50 transition-colors"
+                              title="Cancelar edición"
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleReprintDrop(d)}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-colors"
+                              title="Reimprimir comprobante"
+                            >
+                              <Printer size={13} />
+                            </button>
+                            {allowInlineEdit && (
+                              <button
+                                type="button"
+                                onClick={() => startEdit(d)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-amber-100 transition-colors"
+                                title="Editar descargue"
+                              >
+                                <Pencil size={13} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}

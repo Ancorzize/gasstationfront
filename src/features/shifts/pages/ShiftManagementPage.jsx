@@ -363,6 +363,8 @@ export const ShiftManagementPage = () => {
           isOpen={isDropModalOpen}
           onClose={() => setIsDropModalOpen(false)}
           shiftId={currentShift.id}
+          estacionNombre={currentShift.estacion?.nombre || ""}
+          usuarioNombre={currentShift.user?.name || ""}
           descargues={currentShift.descargues || []}
           totalDescargues={currentShift.total_descargues || 0}
           onSuccess={(data) => {

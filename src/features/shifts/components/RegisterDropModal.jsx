@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { X, Banknote, Loader2, Clock, CheckCircle2, Pencil } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { X, Banknote, Loader2, Clock, CheckCircle2, Pencil, Printer } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { useToast } from "../../../context/ToastContext";
 
@@ -25,17 +26,36 @@ export const RegisterDropModal = ({
   isOpen,
   onClose,
   shiftId,
+  estacionNombre = "",
+  usuarioNombre = "",
   descargues = [],
   totalDescargues = 0,
   onSuccess,
 }) => {
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const [montoInput, setMontoInput] = useState("");
   const [observacion, setObservacion] = useState("");
   const [editingDropId, setEditingDropId] = useState(null);
+  const [printOnSave, setPrintOnSave] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  const openReceipt = (drop, { isReprint = false, autoPrint = false } = {}) => {
+    if (!drop) return;
+    onClose();
+    navigate("/operacion/descargue-comprobante", {
+      state: {
+        drop,
+        shiftId,
+        estacionNombre,
+        usuarioNombre,
+        isReprint,
+        autoPrint,
+      },
+    });
+  };
 
   const parseMonto = (raw) => {
     const cleaned = String(raw || "")
@@ -88,8 +108,9 @@ export const RegisterDropModal = ({
         : await shiftService.registerShiftDrop(shiftId, payload);
 
       if (res.status) {
+        const wasEditing = Boolean(editingDropId);
         showToast(
-          editingDropId
+          wasEditing
             ? "Descargue actualizado correctamente."
             : "Descargue registrado correctamente.",
           "success"
@@ -98,6 +119,19 @@ export const RegisterDropModal = ({
         setMontoInput("");
         setObservacion("");
         if (onSuccess) onSuccess(res.data);
+
+        if (!wasEditing && printOnSave) {
+          const savedDrop =
+            res.data?.descargue ||
+            (Array.isArray(res.data?.descargues) && res.data.descargues.length > 0
+              ? res.data.descargues[res.data.descargues.length - 1]
+              : {
+                  monto,
+                  observacion: payload.observacion,
+                  fecha_descargue: new Date().toISOString(),
+                });
+          openReceipt(savedDrop, { isReprint: false, autoPrint: true });
+        }
       } else {
         showToast(res.message || "No se pudo guardar el descargue.", "error");
       }
@@ -179,6 +213,20 @@ export const RegisterDropModal = ({
               />
             </div>
 
+            {!editingDropId && (
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={printOnSave}
+                  onChange={(e) => setPrintOnSave(e.target.checked)}
+                  disabled={submitting}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <Printer size={14} className="text-slate-500" />
+                Imprimir comprobante al guardar
+              </label>
+            )}
+
             <div className="flex items-center justify-end gap-3 pt-1">
               {editingDropId ? (
                 <button
@@ -255,10 +303,19 @@ export const RegisterDropModal = ({
                         </p>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-sm font-black text-slate-900 whitespace-nowrap">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-sm font-black text-slate-900 whitespace-nowrap mr-1">
                         {formatCurrency(d.monto)}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => openReceipt(d, { isReprint: true, autoPrint: false })}
+                        disabled={submitting}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-colors"
+                        title="Reimprimir comprobante"
+                      >
+                        <Printer size={13} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleStartEdit(d)}
