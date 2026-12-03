@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx'; // Importamos la librería
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileSpreadsheet, Upload, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { X, FileSpreadsheet, Upload, CheckCircle2, Loader2, Download } from 'lucide-react';
 import { inventoryService } from '../services/inventoryService';
 import { useToast } from '../../../context/ToastContext';
 import { usePermissions } from '../../../hooks/usePermissions';
@@ -13,6 +13,40 @@ export const ImportInventoryModal = ({ isOpen, onClose, onImportSuccess }) => {
   const { showToast } = useToast();
   const { hasPermission } = usePermissions();
   const canImport = hasPermission('importar_inventario');
+
+  const handleDownloadTemplate = () => {
+    const wb = XLSX.utils.book_new();
+
+    const templateRows = [
+      ['codigo_producto', 'bodega_codigo', 'cantidad', 'observacion'],
+      ['PROD-001', 'BOD-01', 10, 'Inventario inicial (reemplazar por tus datos)'],
+      ['PROD-002', 'BOD-01', 25, ''],
+    ];
+
+    const wsData = XLSX.utils.aoa_to_sheet(templateRows);
+    wsData['!cols'] = [
+      { wch: 22 },
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 45 },
+    ];
+    XLSX.utils.book_append_sheet(wb, wsData, 'Inventario');
+
+    const instructionsRows = [
+      ['Columna', 'Obligatorio', 'Descripción'],
+      ['codigo_producto', 'Sí', 'Código exacto del producto registrado en el sistema.'],
+      ['bodega_codigo', 'Sí', 'Código exacto de la bodega registrada en el sistema.'],
+      ['cantidad', 'Sí', 'Cantidad numérica mayor a 0 a cargar en la bodega.'],
+      ['observacion', 'No', 'Nota opcional del movimiento de inventario.'],
+    ];
+
+    const wsInfo = XLSX.utils.aoa_to_sheet(instructionsRows);
+    wsInfo['!cols'] = [{ wch: 20 }, { wch: 14 }, { wch: 55 }];
+    XLSX.utils.book_append_sheet(wb, wsInfo, 'Instrucciones');
+
+    XLSX.writeFile(wb, 'plantilla_importacion_inventario.xlsx');
+    showToast('Plantilla Excel descargada correctamente.', 'success');
+  };
 
   const handleFileChange = (e) => {
     if (!canImport) {
@@ -106,16 +140,38 @@ export const ImportInventoryModal = ({ isOpen, onClose, onImportSuccess }) => {
                 <div className="space-y-6">
                   {previewData.length === 0 ? (
                     canImport ? (
-                      <label className="group relative border-2 border-dashed border-slate-200 rounded-[2rem] p-12 flex flex-col items-center justify-center gap-4 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all cursor-pointer">
-                        <input type="file" className="hidden" accept=".xlsx, .xls, .csv" onChange={handleFileChange} />
-                        <div className="w-16 h-16 rounded-3xl bg-slate-50 group-hover:bg-white flex items-center justify-center text-slate-400 group-hover:text-emerald-500 transition-all">
-                          <Upload size={28} />
+                      <div className="space-y-4">
+                        {/* Bloque de descarga de plantilla Excel */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+                          <div className="space-y-0.5 text-left">
+                            <p className="text-xs font-black text-emerald-900 uppercase">
+                              ¿Necesitas el formato?
+                            </p>
+                            <p className="text-[11px] font-medium text-emerald-800/90">
+                              Columnas requeridas: <code className="font-bold">codigo_producto</code>, <code className="font-bold">bodega_codigo</code>, <code className="font-bold">cantidad</code> y <code className="font-bold">observacion</code> (opcional).
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleDownloadTemplate}
+                            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black uppercase tracking-wider shadow-sm transition-colors"
+                          >
+                            <Download size={15} />
+                            Descargar Plantilla
+                          </button>
                         </div>
-                        <div className="text-center">
-                          <p className="text-xs font-black text-slate-700 uppercase">Cargar archivo Excel o CSV</p>
-                          <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">El navegador procesará los datos localmente</p>
-                        </div>
-                      </label>
+
+                        <label className="group relative border-2 border-dashed border-slate-200 rounded-[2rem] p-12 flex flex-col items-center justify-center gap-4 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all cursor-pointer">
+                          <input type="file" className="hidden" accept=".xlsx, .xls, .csv" onChange={handleFileChange} />
+                          <div className="w-16 h-16 rounded-3xl bg-slate-50 group-hover:bg-white flex items-center justify-center text-slate-400 group-hover:text-emerald-500 transition-all">
+                            <Upload size={28} />
+                          </div>
+                          <div className="text-center">
+                            <p className="text-xs font-black text-slate-700 uppercase">Cargar archivo Excel o CSV</p>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">El navegador procesará los datos localmente</p>
+                          </div>
+                        </label>
+                      </div>
                     ) : (
                       <div className="border-2 border-dashed border-rose-100 bg-rose-50/50 rounded-[2rem] p-12 flex flex-col items-center justify-center gap-3 text-center">
                         <p className="text-xs font-black text-rose-700 uppercase">Acceso Restringido</p>
