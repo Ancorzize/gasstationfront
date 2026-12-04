@@ -558,38 +558,38 @@ export const ShiftClosingPage = () => {
   const turno = summary?.turno || {};
 
   return (
-    <div className="p-4 md:p-8 space-y-6 max-w-6xl mx-auto pb-24 text-left">
+    <div className="p-0 md:p-8 space-y-3 md:space-y-6 max-w-6xl mx-auto pb-20 md:pb-24 text-left">
       {/* 1. Cabecera y Alertas de Estado */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+      <div className="space-y-2.5 md:space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 md:gap-2">
             <button
               type="button"
               onClick={() => navigate("/operacion/turnos")}
-              className="flex items-center gap-2 text-slate-400 hover:text-zinc-900 transition-colors p-2 rounded-xl bg-white border border-slate-100 shadow-sm"
+              className="flex items-center gap-1.5 text-slate-500 hover:text-zinc-900 transition-colors px-2.5 py-1.5 md:p-2 rounded-xl bg-white border border-slate-100 shadow-sm"
             >
-              <ArrowLeft size={18} />
-              <span className="text-[10px] font-black uppercase tracking-widest">
+              <ArrowLeft size={16} />
+              <span className="text-[9px] md:text-[10px] font-black uppercase tracking-wider">
                 Volver
               </span>
             </button>
             <button
               type="button"
               onClick={() => navigate(`/operacion/turno-comprobante/${id}`)}
-              className="flex items-center gap-1.5 text-slate-700 hover:text-black hover:border-zinc-900 transition-colors px-3 py-2 rounded-xl bg-white border border-slate-200 shadow-sm"
+              className="flex items-center gap-1.5 text-slate-700 hover:text-black hover:border-zinc-900 transition-colors px-2.5 py-1.5 md:px-3 md:py-2 rounded-xl bg-white border border-slate-200 shadow-sm"
             >
-              <Printer size={16} className="text-blue-600" />
-              <span className="text-[10px] font-black uppercase tracking-widest">
-                Imprimir Resumen
+              <Printer size={14} className="text-blue-600" />
+              <span className="text-[9px] md:text-[10px] font-black uppercase tracking-wider">
+                Imprimir
               </span>
             </button>
           </div>
           <div className="text-right">
-            <h2 className="text-xl md:text-2xl font-black text-slate-800 uppercase tracking-tight italic">
+            <h2 className="text-base md:text-2xl font-black text-slate-800 uppercase tracking-tight italic leading-tight">
               Cierre de Turno
             </h2>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              Estación: {turno?.estacion?.nombre} | Turno #{id} | Estado:{" "}
+            <p className="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              {turno?.estacion?.nombre} · #{id} ·{" "}
               <span className="uppercase font-black text-zinc-900">
                 {estadoActual}
               </span>
@@ -647,9 +647,9 @@ export const ShiftClosingPage = () => {
         )}
       </div>
 
-      {/* 2. Banner Flotante / Destacado de Balance del Turno */}
+      {/* 2. Banner Destacado de Balance del Turno */}
       <div
-        className={`p-6 rounded-[2rem] shadow-md border flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
+        className={`p-3.5 md:p-6 rounded-2xl md:rounded-[2rem] shadow-sm md:shadow-md border flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-4 transition-colors ${
           calculatedValues.balance === 0
             ? "bg-emerald-50 border-emerald-100 text-emerald-950"
             : calculatedValues.balance < 0
@@ -657,59 +657,59 @@ export const ShiftClosingPage = () => {
               : "bg-blue-50 border-blue-100 text-blue-950"
         }`}
       >
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Calculator size={18} />
-            <h4 className="text-xs font-black uppercase tracking-wider">
+        <div className="space-y-0.5 md:space-y-1">
+          <div className="flex items-center gap-1.5 md:gap-2">
+            <Calculator size={15} className="md:w-[18px] md:h-[18px]" />
+            <h4 className="text-[10px] md:text-xs font-black uppercase tracking-wider">
               Balance del Turno
             </h4>
           </div>
-          <p className="text-xs font-bold opacity-85">
-            Esperado: $ {calculatedValues.totalEsperado.toLocaleString("es-CO")}{" "}
-            | Reportado: ${" "}
+          <p className="text-[11px] md:text-xs font-bold opacity-85">
+            Esp: $ {calculatedValues.totalEsperado.toLocaleString("es-CO")}{" "}
+            · Rep: ${" "}
             {calculatedValues.totalReportado.toLocaleString("es-CO")}
           </p>
-          <p className="text-[9px] font-semibold opacity-70 uppercase tracking-tight">
-            Combustible: $
-            {calculatedValues.totalCombustible.toLocaleString("es-CO")} |{" "}
-            Lubricantes: $
-            {calculatedValues.ventasLubricantes.toLocaleString("es-CO")} |{" "}
-            Créditos: -${calculatedValues.creditos.toLocaleString("es-CO")} |{" "}
-            Anticipos: -${calculatedValues.anticipos.toLocaleString("es-CO")} |{" "}
-            Abonos: +${calculatedValues.abonos.toLocaleString("es-CO")}
+          <p className="text-[8.5px] md:text-[9px] font-semibold opacity-70 uppercase tracking-tight leading-snug">
+            Comb: $
+            {calculatedValues.totalCombustible.toLocaleString("es-CO")} ·{" "}
+            Lub: $
+            {calculatedValues.ventasLubricantes.toLocaleString("es-CO")} ·{" "}
+            Créd: -${calculatedValues.creditos.toLocaleString("es-CO")} ·{" "}
+            Ant: -${calculatedValues.anticipos.toLocaleString("es-CO")} ·{" "}
+            Ab: +${calculatedValues.abonos.toLocaleString("es-CO")}
             {calculatedValues.otrosMovimientos !== 0 && (
               <>
                 {" "}
-                | Otros Mov.:{" "}
+                · Otros:{" "}
                 {calculatedValues.otrosMovimientos >= 0 ? "+" : ""}$
                 {calculatedValues.otrosMovimientos.toLocaleString("es-CO")}
               </>
             )}
           </p>
         </div>
-        <div className="text-left md:text-right">
-          <p className="text-[10px] font-black uppercase tracking-widest opacity-60">
+        <div className="flex md:block items-baseline justify-between border-t md:border-t-0 border-current/10 pt-1.5 md:pt-0 text-left md:text-right">
+          <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest opacity-60">
             Diferencia
           </p>
-          <p className="text-xl md:text-2xl font-black">
+          <p className="text-base md:text-2xl font-black">
             {calculatedValues.balance >= 0 ? "Sobrante" : "Faltante"}: ${" "}
             {Math.abs(calculatedValues.balance).toLocaleString("es-CO")}
           </p>
         </div>
       </div>
 
-      <form id="shift-closing-form" onSubmit={handleSubmit} className="space-y-8">
+      <form id="shift-closing-form" onSubmit={handleSubmit} className="space-y-4 md:space-y-8">
         {/* 3. Bloque Principal: Mangueras y Recaudo de Combustible */}
         <div
           className={
             showManguerasSection
-              ? "grid grid-cols-1 lg:grid-cols-2 gap-8 items-start"
-              : "space-y-6 max-w-2xl mx-auto"
+              ? "grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-8 items-start"
+              : "space-y-4 md:space-y-6 max-w-2xl mx-auto"
           }
         >
           {/* A. Mangueras (Lecturas Físicas) */}
           {showManguerasSection && (
-            <div className="bg-white rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm space-y-6">
+            <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-slate-100 p-3.5 md:p-8 shadow-sm space-y-3 md:space-y-6">
               <div className="flex items-center justify-between border-b border-slate-50 pb-4">
                 <h3 className="text-xs font-black text-slate-800 uppercase flex items-center gap-2">
                   <Droplets size={16} /> Mangueras y Lecturas Físicas
@@ -889,26 +889,26 @@ export const ShiftClosingPage = () => {
             />
 
             {/* Sección de Anticipos Aplicados */}
-            <div className="bg-white rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm space-y-3">
-              <h3 className="text-xs font-black uppercase flex items-center gap-2 text-slate-800">
-                <CreditCard size={16} /> Total Anticipos Aplicados
+            <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-slate-100 p-3.5 md:p-8 shadow-sm space-y-2.5 md:space-y-3">
+              <h3 className="text-[11px] md:text-xs font-black uppercase flex items-center gap-2 text-slate-800">
+                <CreditCard size={15} /> Total Anticipos Aplicados
               </h3>
               <input
                 type="text"
                 readOnly
                 disabled
-                className="w-full p-4 bg-slate-100 border border-slate-200 rounded-2xl text-sm font-black text-slate-700 text-right outline-none cursor-not-allowed"
+                className="w-full p-2.5 md:p-4 bg-slate-100 border border-slate-200 rounded-xl md:rounded-2xl text-xs md:text-sm font-black text-slate-700 text-right outline-none cursor-not-allowed"
                 value={formatPesos(calculatedValues.anticipos)}
               />
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">
+              <p className="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">
                 Anticipos cruzados en ventas del turno
               </p>
             </div>
 
             {/* Otros Movimientos y Observaciones */}
-            <div className="bg-white rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm space-y-4">
-              <h3 className="text-xs font-black uppercase flex items-center gap-2 text-slate-800">
-                <FileText size={16} /> Ajustes y Observaciones
+            <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-slate-100 p-3.5 md:p-8 shadow-sm space-y-3 md:space-y-4">
+              <h3 className="text-[11px] md:text-xs font-black uppercase flex items-center gap-2 text-slate-800">
+                <FileText size={15} /> Ajustes y Observaciones
               </h3>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
@@ -972,7 +972,7 @@ export const ShiftClosingPage = () => {
       </form>
 
       {/* 4. Sección Operaciones del Turno (Desacoplada del formulario de cierre) */}
-      <div className="bg-white rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm">
+      <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-slate-100 p-3.5 md:p-8 shadow-sm">
         <ShiftOperationsSection
           turnoId={id}
           turnoEstado={estadoActual}
@@ -986,7 +986,7 @@ export const ShiftClosingPage = () => {
           form="shift-closing-form"
           type="submit"
           disabled={loading}
-          className="w-full flex items-center justify-center gap-2 bg-zinc-900 text-white py-5 rounded-[2rem] font-black uppercase text-xs hover:bg-black transition-all shadow-xl disabled:opacity-50 cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 bg-zinc-900 text-white py-3.5 md:py-5 rounded-2xl md:rounded-[2rem] font-black uppercase text-xs hover:bg-black transition-all shadow-xl disabled:opacity-50 cursor-pointer"
         >
           {loading ? (
             <Loader2 className="animate-spin" size={18} />

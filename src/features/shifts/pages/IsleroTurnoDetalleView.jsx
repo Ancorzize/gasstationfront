@@ -164,31 +164,42 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
   const esDevuelto = estadoActual === 'devuelto' || turnoData?.observacion_devolucion;
 
   return (
-    <div className="p-4 md:p-8 text-left max-w-6xl mx-auto space-y-6 pb-20">
-      <div className="space-y-6">
+    <div className="p-0 md:p-8 text-left max-w-6xl mx-auto space-y-3 md:space-y-6 pb-16 md:pb-20">
+      <div className="space-y-3 md:space-y-6">
         {/* Botón de Volver */}
         {onBack && (
           <button
             onClick={onBack}
-            className="flex items-center gap-2 text-xs font-black uppercase text-slate-500 hover:text-zinc-900 transition-colors"
+            className="flex items-center gap-1.5 text-[11px] md:text-xs font-black uppercase text-slate-500 hover:text-zinc-900 transition-colors"
           >
-            <ArrowLeft size={16} /> Volver al listado
+            <ArrowLeft size={15} /> Volver al listado
           </button>
         )}
 
-        {/* Encabezado */}
-        <div className="sticky top-0 z-40 bg-slate-50/90 backdrop-blur-md pt-2 pb-4 space-y-4 -mx-4 px-4 md:mx-0 md:px-0">
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-black px-3 py-1 rounded-full bg-zinc-900 text-white uppercase">
-                Turno #{turnoData?.id} - {estadoActual}
+        {/* Encabezado (fijo solo en PC md:, libre en móvil para aprovechar toda la pantalla) */}
+        <div className="md:sticky md:top-0 md:z-40 bg-slate-50/90 md:backdrop-blur-md pt-1 pb-2 md:pt-2 md:pb-4 space-y-2.5 md:space-y-4">
+          <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-3">
+            <div className="flex items-center justify-between md:justify-start gap-2">
+              <span className="text-[9px] md:text-[10px] font-black px-2.5 py-1 rounded-full bg-zinc-900 text-white uppercase shrink-0">
+                Turno #{turnoData?.id} · {estadoActual}
               </span>
+              <div className="text-right md:hidden">
+                <h2 className="text-sm font-black text-slate-800 uppercase tracking-tight leading-tight">
+                  Detalle de Turno
+                </h2>
+                <p className="text-[9px] font-bold text-slate-400 uppercase truncate max-w-[180px]">
+                  {turnoData?.estacion?.nombre} · {turnoData?.usuario?.name || turnoData?.user?.name}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
               <button
                 type="button"
                 onClick={() => openPrintTicket(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-wider shadow-sm transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-xl bg-zinc-900 hover:bg-black text-white text-[9px] md:text-[10px] font-black uppercase tracking-wider shadow-sm transition-colors"
               >
-                <Printer size={14} /> Imprimir Resumen Completo
+                <Printer size={13} /> Resumen Completo
               </button>
               <button
                 type="button"
@@ -201,10 +212,10 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
                     totales: false,
                   })
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-blue-500 text-slate-700 text-[10px] font-black uppercase transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1.5 md:px-2.5 md:py-2 rounded-xl bg-white border border-slate-200 hover:border-blue-500 text-slate-700 text-[9px] md:text-[10px] font-black uppercase transition-colors"
                 title="Imprimir solo combustible"
               >
-                <Fuel size={13} className="text-blue-600" /> Combustible
+                <Fuel size={12} className="text-blue-600" /> Comb.
               </button>
               <button
                 type="button"
@@ -217,10 +228,10 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
                     totales: false,
                   })
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-zinc-900 text-slate-700 text-[10px] font-black uppercase transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1.5 md:px-2.5 md:py-2 rounded-xl bg-white border border-slate-200 hover:border-zinc-900 text-slate-700 text-[9px] md:text-[10px] font-black uppercase transition-colors"
                 title="Imprimir solo lubricantes / productos"
               >
-                <Package size={13} className="text-zinc-800" /> Lubricantes
+                <Package size={12} className="text-zinc-800" /> Lubr.
               </button>
               <button
                 type="button"
@@ -233,13 +244,14 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
                     totales: false,
                   })
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-600 text-slate-700 text-[10px] font-black uppercase transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1.5 md:px-2.5 md:py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-600 text-slate-700 text-[9px] md:text-[10px] font-black uppercase transition-colors"
                 title="Imprimir solo créditos y abonos"
               >
-                <Receipt size={13} className="text-emerald-600" /> Créditos / Abonos
+                <Receipt size={12} className="text-emerald-600" /> Créd/Abon
               </button>
             </div>
-            <div className="text-right">
+
+            <div className="hidden md:block text-right">
               <h2 className="text-xl md:text-2xl font-black text-slate-800 uppercase tracking-tight italic">
                 Detalle Informativo de Turno
               </h2>
@@ -251,7 +263,7 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
 
           {/* Banner de Esperado, Reportado y Balance */}
           <div
-            className={`p-5 rounded-[2rem] shadow-md border flex items-center justify-between transition-colors ${
+            className={`p-3 md:p-5 rounded-2xl md:rounded-[2rem] shadow-sm md:shadow-md border flex items-center justify-between gap-2 transition-colors ${
               balance === 0
                 ? 'bg-emerald-50 border-emerald-100 text-emerald-900'
                 : balance < 0
@@ -259,16 +271,16 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
                 : 'bg-blue-50 border-blue-100 text-blue-900'
             }`}
           >
-            <div>
-              <h4 className="text-[10px] md:text-xs font-black uppercase tracking-wider">
-                Balance del Turno (Control de Caja)
+            <div className="min-w-0">
+              <h4 className="text-[9px] md:text-xs font-black uppercase tracking-wider">
+                Balance del Turno
               </h4>
-              <p className="text-[9px] md:text-[10px] font-bold opacity-75">
-                Esperado: ${totalEsperado.toLocaleString()} | Reportado: ${totalReportado.toLocaleString()}
+              <p className="text-[9px] md:text-[10px] font-bold opacity-80 leading-snug">
+                Esp: ${totalEsperado.toLocaleString()} · Rep: ${totalReportado.toLocaleString()}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-sm md:text-xl font-black">
+            <div className="text-right shrink-0">
+              <p className="text-xs md:text-xl font-black">
                 {balance >= 0 ? 'Sobrante' : 'Faltante'}: ${Math.abs(balance).toLocaleString()}
               </p>
             </div>
@@ -277,9 +289,9 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
 
         {/* Alerta si fue devuelto */}
         {esDevuelto && (
-          <div className="bg-rose-50 border border-rose-200 rounded-3xl p-6 text-rose-800 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider">
-              <ShieldAlert size={18} /> Turno devuelto por el administrador
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl md:rounded-3xl p-3.5 md:p-6 text-rose-800 space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] md:text-xs font-black uppercase tracking-wider">
+              <ShieldAlert size={16} /> Turno devuelto por el administrador
             </div>
             <p className="text-[10px] font-bold uppercase leading-relaxed text-slate-700">
               <span className="text-rose-600 font-black">Observación:</span> {turnoData.observacion_devolucion || 'Sin observaciones detalladas.'}
@@ -287,8 +299,8 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
           </div>
         )}
 
-        {/* StatCards resumidos */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* StatCards resumidos (2x2 compacto en móvil, 4 columnas en escritorio) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-4">
           <StatCard icon={Fuel} label="Combustible" value={totalCombustible} color="bg-blue-600" />
           <StatCard icon={Package} label="Lubricantes" value={totalLubricantes} color="bg-zinc-900" />
           <StatCard icon={CreditCard} label="Créditos" value={totalCreditos} color="bg-rose-500" />
@@ -296,9 +308,9 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
         </div>
 
         {/* Detalle de Mangueras */}
-        <div className="bg-white rounded-[2.5rem] border border-slate-100 overflow-hidden shadow-sm">
-          <div className="p-6 border-b border-slate-50 bg-slate-50/30 flex items-center justify-between">
-            <h3 className="text-xs font-black text-slate-800 uppercase tracking-tight">
+        <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-slate-100 overflow-hidden shadow-sm">
+          <div className="px-3.5 py-3 md:p-6 border-b border-slate-50 bg-slate-50/30 flex items-center justify-between">
+            <h3 className="text-[11px] md:text-xs font-black text-slate-800 uppercase tracking-tight">
               Detalle de Mangueras y Lecturas
             </h3>
           </div>
@@ -306,19 +318,19 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
             <table className="w-full">
               <thead>
                 <tr className="text-left border-b border-slate-50">
-                  <th className="p-5 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                  <th className="p-2.5 md:p-5 text-[8.5px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider">
                     Manguera
                   </th>
-                  <th className="p-5 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                  <th className="p-2.5 md:p-5 text-[8.5px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider">
                     Inicial
                   </th>
-                  <th className="p-5 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                  <th className="p-2.5 md:p-5 text-[8.5px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider hidden sm:table-cell">
                     Precio Galón
                   </th>
-                  <th className="p-5 text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                    Vendido (Gal)
+                  <th className="p-2.5 md:p-5 text-[8.5px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider">
+                    Gal.
                   </th>
-                  <th className="p-5 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right">
+                  <th className="p-2.5 md:p-5 text-[8.5px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider text-right">
                     Subtotal
                   </th>
                 </tr>
@@ -327,24 +339,24 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
                 {(summary?.lecturas || turnoData?.lecturas || []).map((l) => (
                   <tr
                     key={l.id}
-                    className="hover:bg-slate-50/50 transition-colors text-xs font-bold"
+                    className="hover:bg-slate-50/50 transition-colors text-[11px] md:text-xs font-bold"
                   >
-                    <td className="p-5 uppercase text-left">
-                      <p className="text-slate-800">{l.manguera?.nombre || `Manguera #${l.manguera_id}`}</p>
-                      <p className="text-[9px] text-slate-400 italic">
-                        {l.manguera?.bomba?.nombre} | {l.manguera?.producto?.nombre}
+                    <td className="p-2.5 md:p-5 uppercase text-left">
+                      <p className="text-slate-800 leading-tight">{l.manguera?.nombre || `Manguera #${l.manguera_id}`}</p>
+                      <p className="text-[8.5px] md:text-[9px] text-slate-400 italic leading-tight">
+                        {l.manguera?.producto?.nombre}
                       </p>
                     </td>
-                    <td className="p-5 text-slate-600 text-left">
+                    <td className="p-2.5 md:p-5 text-slate-600 text-left whitespace-nowrap">
                       {Number(l.lectura_inicial).toLocaleString()}
                     </td>
-                    <td className="p-5 text-slate-600 text-left">
+                    <td className="p-2.5 md:p-5 text-slate-600 text-left whitespace-nowrap hidden sm:table-cell">
                       $ {Number(l.precio_galon).toLocaleString()}
                     </td>
-                    <td className="p-5 text-zinc-900 font-black text-left">
+                    <td className="p-2.5 md:p-5 text-zinc-900 font-black text-left whitespace-nowrap">
                       {Number(l.galones_vendidos_sistema || l.galones_vendidos || 0).toLocaleString()}
                     </td>
-                    <td className="p-5 text-right font-black text-slate-800">
+                    <td className="p-2.5 md:p-5 text-right font-black text-slate-800 whitespace-nowrap">
                       $ {Number(l.total_venta_sistema || l.total_venta || 0).toLocaleString()}
                     </td>
                   </tr>
@@ -355,11 +367,11 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
         </div>
 
         {/* Ventas a Crédito y Abonos de Cartera */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-8">
           {/* Ventas a Crédito */}
-          <div className="bg-white rounded-[2rem] border border-slate-100 p-6 shadow-sm">
-            <h3 className="text-xs font-black text-slate-800 uppercase mb-4 flex items-center gap-2">
-              <CreditCard size={16} className="text-rose-500" /> Ventas a Crédito del Turno
+          <div className="bg-white rounded-2xl md:rounded-[2rem] border border-slate-100 p-3.5 md:p-6 shadow-sm">
+            <h3 className="text-[11px] md:text-xs font-black text-slate-800 uppercase mb-2.5 md:mb-4 flex items-center gap-2">
+              <CreditCard size={15} className="text-rose-500" /> Ventas a Crédito del Turno
             </h3>
             {creditosOps.length > 0 ? (
               creditosOps.map((c) => (
@@ -387,9 +399,9 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
           </div>
 
           {/* Abonos de Cartera */}
-          <div className="bg-white rounded-[2rem] border border-slate-100 p-6 shadow-sm">
-            <h3 className="text-xs font-black text-slate-800 uppercase mb-4 flex items-center gap-2">
-              <Receipt size={16} className="text-emerald-500" /> Abonos de Cartera del Turno
+          <div className="bg-white rounded-2xl md:rounded-[2rem] border border-slate-100 p-3.5 md:p-6 shadow-sm">
+            <h3 className="text-[11px] md:text-xs font-black text-slate-800 uppercase mb-2.5 md:mb-4 flex items-center gap-2">
+              <Receipt size={15} className="text-emerald-500" /> Abonos de Cartera del Turno
             </h3>
             {abonosOps.length > 0 ? (
               abonosOps.map((a) => (
@@ -418,9 +430,9 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
         </div>
 
         {/* Sección Ajustes y Observaciones */}
-        <div className="bg-white rounded-[2.5rem] border border-slate-100 p-6 md:p-8 shadow-sm space-y-4 text-left">
-          <h3 className="text-xs font-black uppercase flex items-center gap-2 text-slate-800">
-            <FileText size={16} /> Ajustes y Observaciones
+        <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-slate-100 p-3.5 md:p-8 shadow-sm space-y-3 md:space-y-4 text-left">
+          <h3 className="text-[11px] md:text-xs font-black uppercase flex items-center gap-2 text-slate-800">
+            <FileText size={15} /> Ajustes y Observaciones
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
@@ -489,17 +501,17 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
 };
 
 const StatCard = ({ icon: Icon, label, value, color }) => (
-  <div className="bg-white rounded-[2rem] p-6 border border-slate-100 space-y-4 text-left">
+  <div className="bg-white rounded-2xl md:rounded-[2rem] p-3 md:p-6 border border-slate-100 flex md:block items-center gap-2.5 md:space-y-4 text-left shadow-sm">
     <div
-      className={`w-10 h-10 ${color} rounded-xl flex items-center justify-center text-white`}
+      className={`w-8 h-8 md:w-10 md:h-10 ${color} rounded-xl flex items-center justify-center text-white shrink-0`}
     >
-      <Icon size={20} />
+      <Icon size={16} className="md:w-5 md:h-5" />
     </div>
-    <div>
-      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">
+    <div className="min-w-0">
+      <p className="text-[8.5px] md:text-[9px] font-black text-slate-400 uppercase tracking-wider leading-none mb-1 truncate">
         {label}
       </p>
-      <p className="text-sm font-black text-slate-800">
+      <p className="text-xs md:text-sm font-black text-slate-800 truncate">
         $ {Number(value || 0).toLocaleString()}
       </p>
     </div>
