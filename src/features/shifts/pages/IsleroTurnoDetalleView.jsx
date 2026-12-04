@@ -1,13 +1,15 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
-  ArrowLeft, Droplets, Banknote, Users, Clock, ShieldAlert,
-  Fuel, Package, CreditCard, Receipt, AlertCircle, FileText, Loader2
+  ArrowLeft, ShieldAlert,
+  Fuel, Package, CreditCard, Receipt, FileText, Loader2, Printer
 } from 'lucide-react';
 import { shiftService } from '../services/shiftService';
 import { ShiftOperationsSection } from '../components/ShiftOperationsSection';
 import { ShiftDropsSummaryCard } from '../components/ShiftDropsSummaryCard';
 
 export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
+  const navigate = useNavigate();
   const turnoId = typeof selectedTurno === 'object' ? selectedTurno?.id : selectedTurno;
   const [summary, setSummary] = useState(null);
   const [creditosOps, setCreditosOps] = useState([]);
@@ -18,12 +20,20 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
   });
   const [loading, setLoading] = useState(true);
 
+  const openPrintTicket = (sections = null) => {
+    if (!turnoId) return;
+    navigate(`/operacion/turno-comprobante/${turnoId}`, {
+      state: sections ? { sections } : undefined,
+    });
+  };
+
   useEffect(() => {
     if (turnoId) {
       const fetchDetail = async () => {
         setLoading(true);
         try {
-          const [resSummary, resCreditos, resAbonos, resDescargues] = await Promise.allSettled([
+          const [resDetail, resSummary, resCreditos, resAbonos, resDescargues] = await Promise.allSettled([
+            shiftService.getShiftDetail(turnoId),
             shiftService.getClosingSummary(turnoId),
             shiftService.getShiftOperationsByType(turnoId, 'creditos'),
             shiftService.getShiftOperationsByType(turnoId, 'abonos'),
@@ -32,8 +42,10 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
 
           if (resSummary.status === 'fulfilled' && resSummary.value?.status) {
             setSummary(resSummary.value.data);
+          } else if (resDetail.status === 'fulfilled' && resDetail.value?.status && resDetail.value?.data) {
+            setSummary({ turno: resDetail.value.data });
           } else if (typeof selectedTurno === 'object') {
-            setSummary(selectedTurno);
+            setSummary({ turno: selectedTurno });
           }
 
           if (resCreditos.status === 'fulfilled' && resCreditos.value?.status) {
@@ -166,11 +178,66 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
 
         {/* Encabezado */}
         <div className="sticky top-0 z-40 bg-slate-50/90 backdrop-blur-md pt-2 pb-4 space-y-4 -mx-4 px-4 md:mx-0 md:px-0">
-          <header className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] font-black px-3 py-1 rounded-full bg-zinc-900 text-white uppercase">
                 Turno #{turnoData?.id} - {estadoActual}
               </span>
+              <button
+                type="button"
+                onClick={() => openPrintTicket(null)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white text-[10px] font-black uppercase tracking-wider shadow-sm transition-colors"
+              >
+                <Printer size={14} /> Imprimir Resumen Completo
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openPrintTicket({
+                    combustible: true,
+                    lubricantes: false,
+                    creditos: false,
+                    abonos: false,
+                    totales: false,
+                  })
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-blue-500 text-slate-700 text-[10px] font-black uppercase transition-colors"
+                title="Imprimir solo combustible"
+              >
+                <Fuel size={13} className="text-blue-600" /> Combustible
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openPrintTicket({
+                    combustible: false,
+                    lubricantes: true,
+                    creditos: false,
+                    abonos: false,
+                    totales: false,
+                  })
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-zinc-900 text-slate-700 text-[10px] font-black uppercase transition-colors"
+                title="Imprimir solo lubricantes / productos"
+              >
+                <Package size={13} className="text-zinc-800" /> Lubricantes
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openPrintTicket({
+                    combustible: false,
+                    lubricantes: false,
+                    creditos: true,
+                    abonos: true,
+                    totales: false,
+                  })
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-600 text-slate-700 text-[10px] font-black uppercase transition-colors"
+                title="Imprimir solo créditos y abonos"
+              >
+                <Receipt size={13} className="text-emerald-600" /> Créditos / Abonos
+              </button>
             </div>
             <div className="text-right">
               <h2 className="text-xl md:text-2xl font-black text-slate-800 uppercase tracking-tight italic">

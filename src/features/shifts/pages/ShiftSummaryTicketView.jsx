@@ -1,8 +1,16 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Printer, Loader2, AlertCircle } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { printService } from "../../../shared/services/printService";
+
+const ALL_SECTIONS = {
+  combustible: true,
+  lubricantes: true,
+  creditos: true,
+  abonos: true,
+  totales: true,
+};
 
 const formatMoney = (val) =>
   `$${Math.round(Number(val) || 0).toLocaleString("es-CO")}`;
@@ -33,6 +41,31 @@ const getClienteNombre = (cliente) => {
 export const ShiftSummaryTicketView = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [sections, setSections] = useState(() => {
+    const initial = location.state?.sections;
+    if (initial && typeof initial === "object") {
+      return {
+        combustible: Boolean(initial.combustible),
+        lubricantes: Boolean(initial.lubricantes),
+        creditos: Boolean(initial.creditos),
+        abonos: Boolean(initial.abonos),
+        totales: Boolean(initial.totales),
+      };
+    }
+    return { ...ALL_SECTIONS };
+  });
+
+  const toggleSection = (key) => {
+    setSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const applyPreset = (preset) => {
+    setSections(preset);
+  };
+
+  const hasAnySection = Object.values(sections).some(Boolean);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -217,23 +250,116 @@ export const ShiftSummaryTicketView = () => {
   return (
     <div className="min-h-screen bg-slate-100 py-6 px-4 flex flex-col items-center justify-start text-left print:bg-white print:p-0 print:min-h-0 print:block">
       {/* Barra superior (oculta al imprimir) */}
-      <div className="w-full max-w-xl flex justify-between items-center mb-5 print:hidden">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold uppercase shadow-sm hover:bg-slate-50 transition-colors"
-        >
-          <ArrowLeft size={15} /> Volver
-        </button>
+      <div className="w-full max-w-xl space-y-3 mb-5 print:hidden">
+        <div className="flex justify-between items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold uppercase shadow-sm hover:bg-slate-50 transition-colors"
+          >
+            <ArrowLeft size={15} /> Volver
+          </button>
 
-        <button
-          type="button"
-          onClick={handlePrint}
-          disabled={loading || Boolean(error) || !turno}
-          className="inline-flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 rounded-xl text-xs font-black uppercase shadow-md hover:bg-black transition-colors disabled:opacity-40"
-        >
-          <Printer size={15} /> Imprimir Resumen
-        </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            disabled={loading || Boolean(error) || !turno || !hasAnySection}
+            className="inline-flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 rounded-xl text-xs font-black uppercase shadow-md hover:bg-black transition-colors disabled:opacity-40"
+          >
+            <Printer size={15} /> Imprimir Selección
+          </button>
+        </div>
+
+        {/* Selector de qué secciones incluir en el ticket */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+              ¿Qué deseas imprimir?
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => applyPreset({ ...ALL_SECTIONS })}
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-zinc-900 hover:text-white text-[10px] font-black uppercase text-slate-700 transition-colors"
+              >
+                Todo
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  applyPreset({
+                    combustible: true,
+                    lubricantes: false,
+                    creditos: false,
+                    abonos: false,
+                    totales: false,
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-[10px] font-black uppercase text-slate-700 transition-colors"
+              >
+                Solo Combustible
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  applyPreset({
+                    combustible: false,
+                    lubricantes: true,
+                    creditos: false,
+                    abonos: false,
+                    totales: false,
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-zinc-900 hover:text-white text-[10px] font-black uppercase text-slate-700 transition-colors"
+              >
+                Solo Lubricantes
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  applyPreset({
+                    combustible: false,
+                    lubricantes: false,
+                    creditos: true,
+                    abonos: true,
+                    totales: false,
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-600 hover:text-white text-[10px] font-black uppercase text-slate-700 transition-colors"
+              >
+                Solo Créditos/Abonos
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              { key: "combustible", label: "Combustible" },
+              { key: "lubricantes", label: "Lubricantes / Productos" },
+              { key: "creditos", label: "Créditos" },
+              { key: "abonos", label: "Abonos Cartera" },
+              { key: "totales", label: "Descargues y Totales" },
+            ].map((opt) => (
+              <label
+                key={opt.key}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer select-none transition-colors ${
+                  sections[opt.key]
+                    ? "bg-zinc-900 text-white border-zinc-900"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={sections[opt.key]}
+                  onChange={() => toggleSection(opt.key)}
+                  className="sr-only"
+                />
+                <span>{sections[opt.key] ? "✓" : "+"}</span>
+                <span>{opt.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
       </div>
 
       {loading ? (
@@ -287,7 +413,7 @@ export const ShiftSummaryTicketView = () => {
           </div>
 
           {/* 1. Combustible vendido */}
-          {(combustibleResumen.lineas.length > 0 || combustibleResumen.totalMonto > 0) && (
+          {sections.combustible && (combustibleResumen.lineas.length > 0 || combustibleResumen.totalMonto > 0) && (
             <div className="py-1 border-b border-dashed border-black">
               <p className="text-[8.5px] font-black uppercase pb-0.5 border-b border-black">
                 COMBUSTIBLE VENDIDO
@@ -324,7 +450,8 @@ export const ShiftSummaryTicketView = () => {
           )}
 
           {/* 2. Productos / Lubricantes vendidos */}
-          <div className="py-1 border-b border-dashed border-black">
+          {sections.lubricantes && (
+            <div className="py-1 border-b border-dashed border-black">
             <div className="flex justify-between text-[8.5px] font-black uppercase pb-0.5 border-b border-black">
               <span className="flex-1 pr-1">PRODUCTOS VENDIDOS</span>
               <span className="w-7 text-right">C</span>
@@ -359,53 +486,61 @@ export const ShiftSummaryTicketView = () => {
                 </div>
               </div>
             )}
-          </div>
+            </div>
+          )}
 
           {/* 3. Créditos y Abonos de Cartera */}
-          <div className="py-1 border-b border-dashed border-black text-[8.5px] space-y-1">
-            <div>
-              <div className="flex justify-between font-black uppercase">
-                <span>CRÉDITOS ({creditosOps.length}):</span>
-                <span>{formatMoney(totalCreditosMonto)}</span>
-              </div>
-              {creditosOps.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex justify-between gap-1 text-[8px] pl-1"
-                >
-                  <span className="truncate uppercase flex-1">
-                    · {getClienteNombre(c.cliente)}
-                  </span>
-                  <span className="shrink-0">
-                    {formatMoney(c.saldo_pendiente ?? c.total)}
-                  </span>
+          {(sections.creditos || sections.abonos) && (
+            <div className="py-1 border-b border-dashed border-black text-[8.5px] space-y-1">
+              {sections.creditos && (
+                <div>
+                  <div className="flex justify-between font-black uppercase">
+                    <span>CRÉDITOS ({creditosOps.length}):</span>
+                    <span>{formatMoney(totalCreditosMonto)}</span>
+                  </div>
+                  {creditosOps.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex justify-between gap-1 text-[8px] pl-1"
+                    >
+                      <span className="truncate uppercase flex-1">
+                        · {getClienteNombre(c.cliente)}
+                      </span>
+                      <span className="shrink-0">
+                        {formatMoney(c.saldo_pendiente ?? c.total)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
 
-            <div className="pt-0.5 border-t border-dotted border-black/40">
-              <div className="flex justify-between font-black uppercase">
-                <span>ABONOS CRÉDITO ({abonosOps.length}):</span>
-                <span>{formatMoney(totalAbonosMonto)}</span>
-              </div>
-              {abonosOps.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex justify-between gap-1 text-[8px] pl-1"
-                >
-                  <span className="truncate uppercase flex-1">
-                    · {getClienteNombre(a.cliente)}
-                  </span>
-                  <span className="shrink-0">
-                    {formatMoney(a.valor ?? a.monto)}
-                  </span>
+              {sections.abonos && (
+                <div className={sections.creditos ? "pt-0.5 border-t border-dotted border-black/40" : ""}>
+                  <div className="flex justify-between font-black uppercase">
+                    <span>ABONOS CRÉDITO ({abonosOps.length}):</span>
+                    <span>{formatMoney(totalAbonosMonto)}</span>
+                  </div>
+                  {abonosOps.map((a) => (
+                    <div
+                      key={a.id}
+                      className="flex justify-between gap-1 text-[8px] pl-1"
+                    >
+                      <span className="truncate uppercase flex-1">
+                        · {getClienteNombre(a.cliente)}
+                      </span>
+                      <span className="shrink-0">
+                        {formatMoney(a.valor ?? a.monto)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          </div>
+          )}
 
           {/* 4. Descargues y Totales del Turno */}
-          <div className="py-1 border-b border-dashed border-black text-[8.5px] space-y-0.5">
+          {sections.totales && (
+            <div className="py-1 border-b border-dashed border-black text-[8.5px] space-y-0.5">
             <div className="flex justify-between font-black">
               <span>DESCARGUES ({descarguesData.descargues.length}):</span>
               <span>{formatMoney(descarguesData.total_descargues)}</span>
@@ -456,7 +591,8 @@ export const ShiftSummaryTicketView = () => {
               </span>
               <span>{formatMoney(turno.balance_final || 0)}</span>
             </div>
-          </div>
+            </div>
+          )}
 
           {/* Firmas compactas */}
           <div className="pt-2.5 pb-1 space-y-3 text-[8.5px] font-black">
