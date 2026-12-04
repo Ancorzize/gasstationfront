@@ -14,6 +14,7 @@ import {
   RotateCcw,
   CreditCard,
   FileText,
+  Printer,
 } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { useToast } from "../../../context/ToastContext";
@@ -560,16 +561,29 @@ export const ShiftClosingPage = () => {
     <div className="p-4 md:p-8 space-y-6 max-w-6xl mx-auto pb-24 text-left">
       {/* 1. Cabecera y Alertas de Estado */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => navigate("/operacion/turnos")}
-            className="flex items-center gap-2 text-slate-400 hover:text-zinc-900 transition-colors p-2 rounded-xl bg-white border border-slate-100 shadow-sm"
-          >
-            <ArrowLeft size={18} />
-            <span className="text-[10px] font-black uppercase tracking-widest">
-              Volver
-            </span>
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/operacion/turnos")}
+              className="flex items-center gap-2 text-slate-400 hover:text-zinc-900 transition-colors p-2 rounded-xl bg-white border border-slate-100 shadow-sm"
+            >
+              <ArrowLeft size={18} />
+              <span className="text-[10px] font-black uppercase tracking-widest">
+                Volver
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/operacion/turno-comprobante/${id}`)}
+              className="flex items-center gap-1.5 text-slate-700 hover:text-black hover:border-zinc-900 transition-colors px-3 py-2 rounded-xl bg-white border border-slate-200 shadow-sm"
+            >
+              <Printer size={16} className="text-blue-600" />
+              <span className="text-[10px] font-black uppercase tracking-widest">
+                Imprimir Resumen
+              </span>
+            </button>
+          </div>
           <div className="text-right">
             <h2 className="text-xl md:text-2xl font-black text-slate-800 uppercase tracking-tight italic">
               Cierre de Turno

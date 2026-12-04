@@ -41,6 +41,7 @@ import { HoseListPage } from "./features/stations/pages/HoseListPage";
 import { ShiftManagementPage } from "./features/shifts/pages/ShiftManagementPage";
 import { IslandInventoryTicketView } from "./features/shifts/pages/IslandInventoryTicketView";
 import { ShiftDropReceiptView } from "./features/shifts/pages/ShiftDropReceiptView";
+import { ShiftSummaryTicketView } from "./features/shifts/pages/ShiftSummaryTicketView";
 import { ShiftSummaryPage } from "./features/shifts/pages/ShiftSummaryPage";
 import { ShiftClosingPage } from "./features/shifts/pages/ShiftClosingPage";
 import { FuelSalesPage } from "./features/sales/pages/FuelSalesPage";
@@ -592,6 +593,15 @@ function App() {
             element={
               <MainLayout>
                 <ShiftDropReceiptView />
+              </MainLayout>
+            }
+          />
+
+          <Route
+            path="/operacion/turno-comprobante/:id"
+            element={
+              <MainLayout>
+                <ShiftSummaryTicketView />
               </MainLayout>
             }
           />

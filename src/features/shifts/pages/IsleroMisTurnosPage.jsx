@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   MapPin,
@@ -8,6 +9,7 @@ import {
   ArrowLeft,
   Banknote,
   Droplets,
+  Printer,
 } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { useToast } from "../../../context/ToastContext";
@@ -20,6 +22,7 @@ const formatPesos = (value) => {
 };
 
 export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
+  const navigate = useNavigate();
   if (!selectedTurno) return null;
 
   const balance = Number(selectedTurno.balance_final || 0);
@@ -30,14 +33,23 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
     <div className="p-4 md:p-8 space-y-6 max-w-6xl mx-auto pb-20">
       {/* Cabecera Sticky */}
       <div className="sticky top-0 z-40 bg-slate-50/90 dark:bg-zinc-950/90 backdrop-blur-md pt-2 pb-4 space-y-4 -mx-4 px-4 md:mx-0 md:px-0">
-        <header className="flex items-center justify-between">
-          <button
-            onClick={onBack}
-            className="p-3 bg-white border border-slate-100 rounded-2xl text-slate-400 hover:text-zinc-900 shadow-sm flex items-center gap-2 text-xs font-black uppercase transition-colors"
-          >
-            <ArrowLeft size={20} />{" "}
-            <span className="hidden sm:inline">Volver</span>
-          </button>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onBack}
+              className="p-3 bg-white border border-slate-100 rounded-2xl text-slate-400 hover:text-zinc-900 shadow-sm flex items-center gap-2 text-xs font-black uppercase transition-colors"
+            >
+              <ArrowLeft size={20} />{" "}
+              <span className="hidden sm:inline">Volver</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/operacion/turno-comprobante/${selectedTurno.id}`)}
+              className="px-4 py-3 bg-zinc-900 text-white hover:bg-black rounded-2xl shadow-sm flex items-center gap-2 text-[10px] font-black uppercase tracking-wider transition-colors"
+            >
+              <Printer size={16} /> Imprimir POS
+            </button>
+          </div>
           <div className="text-right">
             <h2 className="text-xl md:text-2xl font-black text-slate-800 uppercase tracking-tight">
               Detalle de Turno #{selectedTurno.id}
@@ -252,6 +264,7 @@ export const IsleroTurnoDetalleView = ({ selectedTurno, onBack }) => {
 
 // Componente Principal IsleroMisTurnosPage
 export const IsleroMisTurnosPage = () => {
+  const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [loadingTurnos, setLoadingTurnos] = useState(false);
@@ -398,15 +411,28 @@ export const IsleroMisTurnosPage = () => {
                       </span>
                     </td>
                     <td className="p-4 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedTurno(turno);
-                        }}
-                        className="px-4 py-2 bg-slate-100 group-hover:bg-zinc-900 group-hover:text-white rounded-xl text-slate-700 transition-all inline-flex items-center gap-1.5 text-[9px] font-black uppercase"
-                      >
-                        Ver Detalle
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/operacion/turno-comprobante/${turno.id}`);
+                          }}
+                          className="p-2 bg-slate-100 hover:bg-blue-600 hover:text-white rounded-xl text-slate-700 transition-all"
+                          title="Imprimir resumen del turno"
+                        >
+                          <Printer size={14} />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedTurno(turno);
+                          }}
+                          className="px-4 py-2 bg-slate-100 group-hover:bg-zinc-900 group-hover:text-white rounded-xl text-slate-700 transition-all inline-flex items-center gap-1.5 text-[9px] font-black uppercase"
+                        >
+                          Ver Detalle
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
