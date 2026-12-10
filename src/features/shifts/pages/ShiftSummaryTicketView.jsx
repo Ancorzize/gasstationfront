@@ -452,10 +452,10 @@ export const ShiftSummaryTicketView = () => {
           {/* 2. Productos / Lubricantes vendidos */}
           {sections.lubricantes && (
             <div className="py-1 border-b border-dashed border-black">
-            <div className="flex justify-between text-[8.5px] font-black uppercase pb-0.5 border-b border-black">
+            <div className="flex justify-between text-[8px] font-black uppercase pb-0.5 border-b border-black">
               <span className="flex-1 pr-1">PRODUCTOS VENDIDOS</span>
-              <span className="w-7 text-right">C</span>
-              <span className="w-14 text-right">TOTAL</span>
+              <span className="w-6 text-right">C</span>
+              <span className="w-12 text-right">TOTAL</span>
             </div>
 
             {productosVendidos.length === 0 ? (
@@ -467,15 +467,15 @@ export const ShiftSummaryTicketView = () => {
                 {productosVendidos.map((prod) => (
                   <div
                     key={prod.id}
-                    className="py-[1.5px] flex items-center justify-between gap-1 text-[8.5px] border-b border-dotted border-black/30 last:border-b-0"
+                    className="py-[2px] flex items-start justify-between gap-1 border-b border-dotted border-black/30 last:border-b-0"
                   >
-                    <span className="flex-1 min-w-0 truncate whitespace-nowrap uppercase">
+                    <span className="flex-1 min-w-0 break-words whitespace-normal text-[7.5px] leading-[1.15] uppercase">
                       {prod.nombre}
                     </span>
-                    <span className="w-7 text-right shrink-0 font-black">
+                    <span className="w-6 text-right shrink-0 text-[8px] leading-[1.15] font-black">
                       {formatQty(prod.cantidad)}
                     </span>
-                    <span className="w-14 text-right shrink-0 font-black">
+                    <span className="w-12 text-right shrink-0 text-[8px] leading-[1.15] font-black">
                       {formatMoney(prod.total)}
                     </span>
                   </div>
