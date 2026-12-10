@@ -223,9 +223,23 @@ export const ShiftApprovalsPage = () => {
               }),
             };
 
-            // 3. Pagos para aprobación: inicializados con el recaudo físico reportado por el islero
-            // (Si no existe recaudo reportado para un destino, NO asumir d.pagos, queda en 0)
-            const initialPagos = { ...recaudoOriginal };
+            // 3. Pagos para aprobación:
+            // - Combustible (COMB): inicializado con el recaudo físico reportado por el islero.
+            // - Lubricantes (LUBR) / otros destinos automáticos de solo lectura: siempre sincronizado
+            //   con pagosSistema para reflejar ediciones o anulaciones de facturas durante la revisión.
+            const esCombustible =
+              d.codigo === "COMB" ||
+              (d.codigo !== "LUBR" && d.nombre !== "Lubricantes");
+
+            const initialPagos = esCombustible
+              ? { ...recaudoOriginal }
+              : {
+                  efectivo: parseFloat(pagosSistema.efectivo || 0),
+                  qr: parseFloat(pagosSistema.qr || 0),
+                  datafono: parseFloat(pagosSistema.datafono || 0),
+                  transferencia: parseFloat(pagosSistema.transferencia || 0),
+                  consignacion: parseFloat(pagosSistema.consignacion || 0),
+                };
 
             const pagosInputs = {};
             Object.keys(initialPagos).forEach((medio) => {
