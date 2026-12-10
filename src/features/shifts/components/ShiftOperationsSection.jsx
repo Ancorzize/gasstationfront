@@ -972,17 +972,24 @@ export const ShiftOperationsSection = ({
                             )}
                           </div>
                         ) : (
-                          <div className="flex flex-col max-w-[200px]">
-                            <span className="text-[9px] text-slate-600 truncate">
-                              {(item.detalles || item.items || [])
-                                .map(
-                                  (d) =>
-                                    `${d.cantidad}x ${d.producto?.nombre || d.nombre_producto || "Producto"}`,
-                                )
-                                .join(", ") || "N/A"}
-                            </span>
+                          <div className="flex flex-col gap-0.5 min-w-[200px] max-w-[320px]">
+                            {(item.detalles || item.items || []).length > 0 ? (
+                              (item.detalles || item.items || []).map((d, idx) => (
+                                <span
+                                  key={d.id || idx}
+                                  className="text-[10px] text-slate-700 leading-snug break-words"
+                                >
+                                  <span className="font-black text-slate-900">
+                                    {Number(d.cantidad || 0)}x
+                                  </span>{" "}
+                                  {d.producto?.nombre || d.nombre_producto || "Producto"}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-[9px] text-slate-400">N/A</span>
+                            )}
                             {item.placa && (
-                              <span className="text-[8px] text-slate-400">
+                              <span className="text-[8px] text-slate-400 mt-0.5">
                                 Placa: {item.placa}
                               </span>
                             )}
