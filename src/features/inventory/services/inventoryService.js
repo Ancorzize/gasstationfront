@@ -64,6 +64,19 @@ export const inventoryService = {
     return res.json();
   },
 
+  getProductMovements: async (params = {}) => {
+    const cleanParams = Object.fromEntries(
+      Object.entries({ incluir_todos: 1, ...params }).filter(
+        ([, v]) => v !== '' && v !== null && v !== undefined
+      )
+    );
+    const query = new URLSearchParams(cleanParams).toString();
+    const res = await fetch(`${API_URL}/movimientos-inventario?${query}`, {
+      headers: { ...getHeaders(), 'Content-Type': 'application/json' }
+    });
+    return res.json();
+  },
+
   createTransferBulk: async (data) => {
     const res = await fetch(`${API_URL}/movimientos-inventario/masivo`, {
       method: 'POST',

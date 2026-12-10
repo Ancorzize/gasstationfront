@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { 
   Search, Edit2, Power, Package, Loader2, 
-  Download, Plus, Trash2 
+  Download, Plus, Trash2, History 
 } from 'lucide-react';
 import { productService } from '../services/productService';
 import { ProductModal } from '../components/ProductModal';
+import { ProductMovementsModal } from '../components/ProductMovementsModal';
 import { ConfirmModal } from '../../../shared/components/ConfirmModal';
 import { useToast } from '../../../context/ToastContext';
 import { exportToExcel } from '../../../shared/utils/exportExcel';
@@ -18,6 +19,7 @@ export const ProductListPage = () => {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState(null);
+  const [movementsProduct, setMovementsProduct] = useState(null);
   
   const { showToast } = useToast();
   const { hasPermission } = usePermissions();
@@ -189,6 +191,15 @@ export const ProductListPage = () => {
                     </td>
                     <td className="p-4 text-center">
                       <div className="flex items-center justify-center gap-1">
+                        {(hasPermission('ver_movimientos_inventario') || hasPermission('ver_productos')) && (
+                          <button
+                            onClick={() => setMovementsProduct(p)}
+                            className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                            title="Ver movimientos del producto"
+                          >
+                            <History size={14} />
+                          </button>
+                        )}
                         {hasPermission('editar_productos') && (
                           <button onClick={() => { setSelectedProduct(p); setIsModalOpen(true); }}
                             className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all">
@@ -225,6 +236,12 @@ export const ProductListPage = () => {
       </div>
 
       <ProductModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={() => fetchProducts(searchTerm)} productToEdit={selectedProduct} />
+
+      <ProductMovementsModal
+        isOpen={Boolean(movementsProduct)}
+        onClose={() => setMovementsProduct(null)}
+        product={movementsProduct}
+      />
       
       <ConfirmModal 
         isOpen={isConfirmOpen}
