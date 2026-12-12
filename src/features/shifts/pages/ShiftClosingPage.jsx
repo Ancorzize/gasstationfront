@@ -279,6 +279,7 @@ export const ShiftClosingPage = () => {
         ventasLubricantes: 0,
         creditos: 0,
         anticipos: 0,
+        prestamos: 0,
         abonos: 0,
         totalEsperado: 0,
         totalReportado: 0,
@@ -320,6 +321,13 @@ export const ShiftClosingPage = () => {
         0,
     );
 
+    // 4b. Préstamos a clientes entregados desde el recaudo físico del turno
+    const prestamos = round2(
+      summary.totales_sistema?.prestamos ||
+        summary.totales_pago_sugeridos?.prestamos ||
+        0,
+    );
+
     // 5. Abonos de cartera recibidos en el turno
     const abonos = round2(
       (summary.abonos_recibidos || []).reduce(
@@ -328,9 +336,9 @@ export const ShiftClosingPage = () => {
       ),
     );
 
-    // Total Esperado = Combustible físico + Lubricantes - Créditos - Anticipos + Abonos
+    // Total Esperado = Combustible físico + Lubricantes - Créditos - Anticipos - Préstamos + Abonos
     const totalEsperado = round2(
-      totalCombustible + ventasLubricantes - creditos - anticipos + abonos,
+      totalCombustible + ventasLubricantes - creditos - anticipos - prestamos + abonos,
     );
 
     // Total Reportado = Recaudos por destino (combustible + lubricantes automáticos) + Abonos + Otros Movimientos
@@ -355,6 +363,7 @@ export const ShiftClosingPage = () => {
       ventasLubricantes,
       creditos,
       anticipos,
+      prestamos,
       abonos,
       totalEsperado,
       totalReportado,
@@ -676,6 +685,11 @@ export const ShiftClosingPage = () => {
             {calculatedValues.ventasLubricantes.toLocaleString("es-CO")} ·{" "}
             Créd: -${calculatedValues.creditos.toLocaleString("es-CO")} ·{" "}
             Ant: -${calculatedValues.anticipos.toLocaleString("es-CO")} ·{" "}
+            {calculatedValues.prestamos > 0 && (
+              <>
+                Prést: -${calculatedValues.prestamos.toLocaleString("es-CO")} ·{" "}
+              </>
+            )}
             Ab: +${calculatedValues.abonos.toLocaleString("es-CO")}
             {calculatedValues.otrosMovimientos !== 0 && (
               <>

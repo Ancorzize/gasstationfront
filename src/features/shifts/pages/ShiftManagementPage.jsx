@@ -14,6 +14,7 @@ import {
   ArrowLeft,
   Banknote,
   Printer,
+  HandCoins,
 } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { useToast } from "../../../context/ToastContext";
@@ -21,6 +22,7 @@ import { usePermissions } from "../../../hooks/usePermissions";
 import { OpenShiftModal } from "../components/OpenShiftModal";
 import { SearchClientModal } from "../components/SearchClientModal";
 import { RegisterDropModal } from "../components/RegisterDropModal";
+import { RegisterLoanModal } from "../../portfolio/components/RegisterLoanModal";
 import { IsleroMisTurnosPage } from "./IsleroMisTurnosPage";
 
 export const ShiftManagementPage = () => {
@@ -31,6 +33,7 @@ export const ShiftManagementPage = () => {
   const canVenderCombustible = hasPermission("vender_combustible");
   const canVenderLubricantes = hasPermission("vender_lubricantes");
   const canRegistrarAbonos = hasPermission("registrar_abonos_cartera");
+  const canRegistrarPrestamos = hasPermission("registrar_prestamos_cliente");
   const hasAnyQuickAction = canVenderCombustible || canVenderLubricantes || canRegistrarAbonos;
 
   // Estados generales
@@ -40,6 +43,7 @@ export const ShiftManagementPage = () => {
   const [isOpeningModal, setIsOpeningModal] = useState(false);
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
   const [isDropModalOpen, setIsDropModalOpen] = useState(false);
+  const [isLoanModalOpen, setIsLoanModalOpen] = useState(false);
 
   const checkShiftStatus = async () => {
     setLoading(true);
@@ -300,6 +304,84 @@ export const ShiftManagementPage = () => {
                     </div>
                   )}
 
+                  {currentShift.estado === "abierto" && canRegistrarPrestamos && (
+                    <div className="mt-3">
+                      <button
+                        type="button"
+                        onClick={() => setIsLoanModalOpen(true)}
+                        className="w-full p-4 bg-gradient-to-br from-amber-500/10 to-orange-500/5 border border-amber-500/25 rounded-2xl text-left hover:border-amber-500/50 transition-all group"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-[9px] font-black text-amber-700 uppercase mb-1 flex items-center gap-1">
+                              <HandCoins size={12} /> Cartera · Efectivo del Turno
+                            </p>
+                            <span className="text-xs md:text-sm font-black text-slate-800 uppercase">
+                              Préstamo a Cliente
+                            </span>
+                            <p className="text-[11px] font-bold text-amber-700 mt-0.5">
+                              {(currentShift.prestamos || []).filter((p) => p.estado !== "anulado").length} préstamos ·{" "}
+                              {new Intl.NumberFormat("es-CO", {
+                                style: "currency",
+                                currency: "COP",
+                                minimumFractionDigits: 0,
+                              }).format(Number(currentShift.total_prestamos || 0))}
+                            </p>
+                          </div>
+                          <ArrowRight
+                            size={16}
+                            className="text-amber-600 group-hover:translate-x-1 transition-transform shrink-0"
+                          />
+                        </div>
+                      </button>
+
+                      {(currentShift.prestamos || []).length > 0 && (
+                        <div className="mt-2.5 space-y-1.5">
+                          {(currentShift.prestamos || []).map((p) => (
+                            <div
+                              key={p.id}
+                              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-[11px] ${
+                                p.estado === "anulado"
+                                  ? "bg-slate-50 border-slate-200 opacity-60 line-through"
+                                  : "bg-amber-50/50 border-amber-200/70"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className="font-black text-slate-800 truncate uppercase">
+                                  {p.numero} · {p.cliente?.nombre} {p.cliente?.apellidos || ""}
+                                </p>
+                                <p className="text-[10px] font-bold text-amber-700">
+                                  {new Intl.NumberFormat("es-CO", {
+                                    style: "currency",
+                                    currency: "COP",
+                                    minimumFractionDigits: 0,
+                                  }).format(Number(p.valor_original || 0))}
+                                  {p.estado === "anulado" ? " (ANULADO)" : ""}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate("/cartera/prestamo-comprobante", {
+                                    state: {
+                                      loan: p,
+                                      estacionNombre: currentShift.estacion?.nombre || "",
+                                      isReprint: true,
+                                      autoPrint: false,
+                                    },
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 font-black text-[10px] uppercase hover:bg-amber-100 shrink-0"
+                              >
+                                <Printer size={12} /> Ticket
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {hasPermission("cerrar_turnos_islero") && (
                     <div className="mt-4 pt-4 border-t border-slate-100">
                       <button
@@ -357,6 +439,16 @@ export const ShiftManagementPage = () => {
         isOpen={isClientModalOpen}
         onClose={() => setIsClientModalOpen(false)}
       />
+
+      {currentShift && currentShift.estado === "abierto" && (
+        <RegisterLoanModal
+          isOpen={isLoanModalOpen}
+          onClose={() => setIsLoanModalOpen(false)}
+          mode="shift"
+          estacionNombre={currentShift.estacion?.nombre || ""}
+          onSaved={checkShiftStatus}
+        />
+      )}
 
       {currentShift && currentShift.estado === "abierto" && (
         <RegisterDropModal

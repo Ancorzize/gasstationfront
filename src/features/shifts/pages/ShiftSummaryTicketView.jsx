@@ -577,6 +577,13 @@ export const ShiftSummaryTicketView = () => {
               </div>
             )}
 
+            {Number(turno.total_prestamos || 0) > 0 && (
+              <div className="flex justify-between">
+                <span>(-) PRÉSTAMOS:</span>
+                <span>-{formatMoney(turno.total_prestamos)}</span>
+              </div>
+            )}
+
             <div className="pt-1 mt-0.5 border-t border-black flex justify-between font-black">
               <span>ESPERADO SISTEMA:</span>
               <span>{formatMoney(turno.total_sistema ?? turno.total_recaudo_esperado ?? 0)}</span>

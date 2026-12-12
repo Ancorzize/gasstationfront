@@ -66,5 +66,34 @@ export const portfolioService = {
       body: JSON.stringify({ motivo_anulacion: motivo })
     });
     return res.json();
+  },
+
+  getLoans: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    );
+    const query = new URLSearchParams(clean).toString();
+    const res = await fetch(`${API_URL}/cartera/prestamos${query ? `?${query}` : ''}`, {
+      headers: getHeaders()
+    });
+    return res.json();
+  },
+
+  registerLoan: async (data) => {
+    const res = await fetch(`${API_URL}/cartera/prestamos`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data)
+    });
+    return res.json();
+  },
+
+  anularLoan: async (id, motivo) => {
+    const res = await fetch(`${API_URL}/cartera/prestamos/${id}/anular`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ motivo_anulacion: motivo })
+    });
+    return res.json();
   }
 };

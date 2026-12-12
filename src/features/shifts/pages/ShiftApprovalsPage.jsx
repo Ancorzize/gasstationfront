@@ -541,6 +541,7 @@ export const ShiftApprovalsPage = () => {
         totalCombustible: 0,
         ventasLubricantes: 0,
         anticipos: 0,
+        totalPrestamos: 0,
         abonos: 0,
         otrosMovimientos: 0,
       };
@@ -581,8 +582,12 @@ export const ShiftApprovalsPage = () => {
         0,
     );
 
+    const totalPrestamos = round2(
+      revisionData.resumen?.total_prestamos || 0,
+    );
+
     const totalEsperado = round2(
-      totalCombustible + ventasLubricantes - totalCreditos - anticipos + abonos,
+      totalCombustible + ventasLubricantes - totalCreditos - anticipos - totalPrestamos + abonos,
     );
 
     // Total reportado originalmente por el islero
@@ -625,6 +630,7 @@ export const ShiftApprovalsPage = () => {
       balance,
       balanceIslero,
       totalCreditos,
+      totalPrestamos,
       totalCombustible,
       ventasLubricantes,
       anticipos,
@@ -705,6 +711,11 @@ export const ShiftApprovalsPage = () => {
                     Comb: ${calculatedValues.totalCombustible.toLocaleString("es-CO")} ·{" "}
                     Lub: ${calculatedValues.ventasLubricantes.toLocaleString("es-CO")} ·{" "}
                     Créd: -${calculatedValues.totalCreditos.toLocaleString("es-CO")} ·{" "}
+                    {calculatedValues.totalPrestamos > 0 && (
+                      <>
+                        Prést: -${calculatedValues.totalPrestamos.toLocaleString("es-CO")} ·{" "}
+                      </>
+                    )}
                     Ant: -${calculatedValues.anticipos.toLocaleString("es-CO")} ·{" "}
                     Ab: +${calculatedValues.abonos.toLocaleString("es-CO")}
                     {calculatedValues.otrosMovimientos !== 0 && (

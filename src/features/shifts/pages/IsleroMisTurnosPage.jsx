@@ -35,16 +35,38 @@ export const IsleroMisTurnosPage = () => {
       const storedUser = localStorage.getItem("user");
       const userId = storedUser ? JSON.parse(storedUser)?.id : "";
 
-      const response = await shiftService.getIsleroTurns({
-        estado: "cerrado",
-        user_id: userId,
-      });
+      const [resPendientes, resCerrados] = await Promise.all([
+        shiftService.getIsleroTurns({
+          estado: "pendiente_cierre",
+          user_id: userId,
+        }),
+        shiftService.getIsleroTurns({
+          estado: "cerrado",
+          user_id: userId,
+        }),
+      ]);
 
-      if (response && response.status) {
-        const fetchedItems = response.data?.items || response.data || [];
-        setTurnos(fetchedItems);
+      const pendientes = resPendientes?.status
+        ? resPendientes.data?.items || resPendientes.data || []
+        : [];
+      const cerrados = resCerrados?.status
+        ? resCerrados.data?.items || resCerrados.data || []
+        : [];
+
+      if (resPendientes?.status || resCerrados?.status) {
+        const mergedMap = new Map();
+        [...pendientes, ...cerrados].forEach((t) => {
+          if (t?.id) mergedMap.set(t.id, t);
+        });
+        const merged = Array.from(mergedMap.values()).sort(
+          (a, b) => Number(b.id) - Number(a.id)
+        );
+        setTurnos(merged);
       } else {
-        showToast(response?.message || "Error al cargar los turnos", "error");
+        showToast(
+          resCerrados?.message || resPendientes?.message || "Error al cargar los turnos",
+          "error"
+        );
         setTurnos([]);
       }
     } catch {
@@ -84,7 +106,7 @@ export const IsleroMisTurnosPage = () => {
             Mis Turnos Registrados
           </h2>
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            Historial de turnos cerrados
+            Historial de turnos pendientes de cierre y cerrados
           </p>
         </div>
 
@@ -123,7 +145,7 @@ export const IsleroMisTurnosPage = () => {
           <div className="flex flex-col items-center justify-center py-20 text-slate-400 space-y-2">
             <FileText size={40} className="text-slate-300 mb-1" />
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-700">
-              No hay turnos cerrados registrados
+              No hay turnos pendientes ni cerrados registrados
             </p>
           </div>
         ) : (
@@ -164,8 +186,16 @@ export const IsleroMisTurnosPage = () => {
                       {formatPesos(turno.total_reportado)}
                     </td>
                     <td className="p-4">
-                      <span className="px-3 py-1 rounded-full text-[9px] font-black uppercase border bg-emerald-50 text-emerald-600 border-emerald-200">
-                        {turno.estado}
+                      <span
+                        className={`px-3 py-1 rounded-full text-[9px] font-black uppercase border ${
+                          turno.estado === "pendiente_cierre"
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-emerald-50 text-emerald-600 border-emerald-200"
+                        }`}
+                      >
+                        {turno.estado === "pendiente_cierre"
+                          ? "Pendiente cierre"
+                          : turno.estado}
                       </span>
                     </td>
                     <td className="p-4 text-right">

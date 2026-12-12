@@ -41,6 +41,8 @@ import { HoseListPage } from "./features/stations/pages/HoseListPage";
 import { ShiftManagementPage } from "./features/shifts/pages/ShiftManagementPage";
 import { IslandInventoryTicketView } from "./features/shifts/pages/IslandInventoryTicketView";
 import { ShiftDropReceiptView } from "./features/shifts/pages/ShiftDropReceiptView";
+import { LoanReceiptView } from "./features/portfolio/pages/LoanReceiptView";
+import { EmployeePaymentReceiptView } from "./features/portfolio/pages/EmployeePaymentReceiptView";
 import { ShiftSummaryTicketView } from "./features/shifts/pages/ShiftSummaryTicketView";
 import { ShiftSummaryPage } from "./features/shifts/pages/ShiftSummaryPage";
 import { ShiftClosingPage } from "./features/shifts/pages/ShiftClosingPage";
@@ -593,6 +595,24 @@ function App() {
             element={
               <MainLayout>
                 <ShiftDropReceiptView />
+              </MainLayout>
+            }
+          />
+
+          <Route
+            path="/cartera/prestamo-comprobante"
+            element={
+              <MainLayout>
+                <LoanReceiptView />
+              </MainLayout>
+            }
+          />
+
+          <Route
+            path="/cartera/empleados/comprobante"
+            element={
+              <MainLayout>
+                <EmployeePaymentReceiptView />
               </MainLayout>
             }
           />

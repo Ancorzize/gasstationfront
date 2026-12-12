@@ -14,11 +14,15 @@ import {
   Wallet,
   X,
   AlertTriangle,
+  HandCoins,
+  Printer,
+  Ban,
 } from "lucide-react";
 import { clientService } from "../services/clientService";
 import { portfolioService } from "../../portfolio/services/portfolioService";
 import { useToast } from "../../../context/ToastContext";
 import { PaymentRegistrationModal } from "../../portfolio/components/PaymentRegistrationModal";
+import { RegisterLoanModal } from "../../portfolio/components/RegisterLoanModal";
 import { getTodayStr } from "../../../shared/utils/dateUtils";
 import { usePermissions } from "../../../hooks/usePermissions";
 
@@ -30,6 +34,7 @@ export const CustomerStatementPage = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isLoanModalOpen, setIsLoanModalOpen] = useState(false);
 
   const [isInitialDebtModalOpen, setIsInitialDebtModalOpen] = useState(false);
   const [initialDebtData, setInitialDebtData] = useState({
@@ -119,8 +124,28 @@ export const CustomerStatementPage = () => {
     cupo_disponible,
     saldo_a_favor,
     anticipos,
+    prestamos = [],
   } =
     data;
+
+  const handleAnularLoan = async (loan) => {
+    const motivo = window.prompt(
+      `Motivo para anular el préstamo ${loan.numero} por $${Number(loan.valor_original).toLocaleString()}:`
+    );
+    if (!motivo || motivo.trim().length < 3) return;
+
+    try {
+      const res = await portfolioService.anularLoan(loan.id, motivo.trim());
+      if (res?.status) {
+        showToast("Préstamo anulado correctamente.", "success");
+        fetchStatement();
+      } else {
+        showToast(res?.message || "No se pudo anular el préstamo.", "error");
+      }
+    } catch {
+      showToast("Error al anular el préstamo.", "error");
+    }
+  };
 
   return (
     <div className="p-4 md:p-8 space-y-8 pb-20">
@@ -142,7 +167,16 @@ export const CustomerStatementPage = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {hasPermission("registrar_prestamos_desde_caja") && cliente?.maneja_credito && (
+            <button
+              onClick={() => setIsLoanModalOpen(true)}
+              className="flex items-center justify-center gap-2 bg-amber-500 text-white px-6 py-4 rounded-2xl font-black text-[10px] uppercase hover:bg-amber-600 transition-all shadow-md shadow-amber-500/20"
+            >
+              <HandCoins size={18} /> Registrar Préstamo
+            </button>
+          )}
+
           {hasPermission("crear_saldos_iniciales_cartera") && (
             <button
               onClick={() => setIsInitialDebtModalOpen(true)}
@@ -415,6 +449,128 @@ export const CustomerStatementPage = () => {
       )}
 
       {/* MODAL: REGISTRAR DEUDA INICIAL */}
+      {prestamos.length > 0 && (
+        <div className="bg-white rounded-[2.5rem] border border-amber-100 shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-amber-50 bg-amber-50/30 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-amber-100 text-amber-700 rounded-xl">
+                <HandCoins size={18} />
+              </div>
+              <h3 className="text-xs font-black text-slate-700 uppercase tracking-tight">
+                Préstamos en Dinero
+              </h3>
+            </div>
+            <span className="text-[10px] font-black text-amber-700 uppercase tracking-wider">
+              {prestamos.length} {prestamos.length === 1 ? "Préstamo" : "Préstamos"}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/30 border-b border-slate-50">
+                  <th className="px-6 py-3">Número</th>
+                  <th className="px-6 py-3">Fecha</th>
+                  <th className="px-6 py-3">Origen</th>
+                  <th className="px-6 py-3 text-right">Valor</th>
+                  <th className="px-6 py-3 text-right">Saldo Pend.</th>
+                  <th className="px-6 py-3 text-center">Estado</th>
+                  <th className="px-6 py-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {prestamos.map((p) => {
+                  const canAnnul =
+                    hasPermission("anular_prestamos_cliente") &&
+                    p.estado === "pendiente" &&
+                    Number(p.saldo_pendiente) === Number(p.valor_original);
+
+                  return (
+                    <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-6 py-3.5">
+                        <p className="text-xs font-black text-slate-800">{p.numero}</p>
+                        {p.observacion && (
+                          <p className="text-[10px] font-bold text-slate-400 line-clamp-1">
+                            {p.observacion}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-6 py-3.5 text-[10px] font-bold text-slate-500">
+                        {p.fecha_prestamo ? new Date(p.fecha_prestamo).toLocaleString("es-CO") : "N/A"}
+                      </td>
+                      <td className="px-6 py-3.5 text-[10px] font-bold text-slate-600">
+                        {p.turno_islero_id
+                          ? `Turno #${p.turno_islero_id} (${p.usuario?.name || ""})`
+                          : p.caja?.nombre
+                          ? `Caja: ${p.caja.nombre} (${p.medio_pago})`
+                          : p.medio_pago}
+                      </td>
+                      <td className="px-6 py-3.5 text-right text-xs font-black text-slate-800">
+                        $ {Number(p.valor_original || 0).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-3.5 text-right text-xs font-black text-amber-700">
+                        $ {Number(p.saldo_pendiente || 0).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-3.5 text-center">
+                        <span
+                          className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase ${
+                            p.estado === "pagado"
+                              ? "bg-emerald-100 text-emerald-700"
+                              : p.estado === "anulado"
+                              ? "bg-red-100 text-red-700"
+                              : p.estado === "parcial"
+                              ? "bg-blue-100 text-blue-700"
+                              : "bg-amber-100 text-amber-800"
+                          }`}
+                        >
+                          {p.estado}
+                        </span>
+                      </td>
+                      <td className="px-6 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate("/cartera/prestamo-comprobante", {
+                                state: {
+                                  loan: p,
+                                  isReprint: true,
+                                  autoPrint: false,
+                                },
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black uppercase"
+                          >
+                            <Printer size={12} /> Ticket
+                          </button>
+                          {canAnnul && (
+                            <button
+                              type="button"
+                              onClick={() => handleAnularLoan(p)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-black uppercase"
+                            >
+                              <Ban size={12} /> Anular
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <RegisterLoanModal
+        isOpen={isLoanModalOpen}
+        onClose={() => setIsLoanModalOpen(false)}
+        mode="cash"
+        preselectedClient={cliente}
+        onSaved={fetchStatement}
+      />
+
       <AnimatePresence>
         {isInitialDebtModalOpen && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">

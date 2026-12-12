@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Fuel,
   Droplets,
@@ -20,6 +21,8 @@ import {
   Package,
   UserCheck,
   AlertTriangle,
+  HandCoins,
+  Printer,
 } from "lucide-react";
 import { shiftService } from "../services/shiftService";
 import { salesService } from "../../sales/services/salesService";
@@ -36,6 +39,7 @@ export const ShiftOperationsSection = ({
   turnoEstado,
   onOperationsChanged,
 }) => {
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const { hasPermission } = usePermissions();
 
@@ -43,9 +47,14 @@ export const ShiftOperationsSection = ({
   const canSeeLubricantes = hasPermission("vender_lubricantes");
   const canSeeCreditos = hasPermission("crear_ventas") || hasPermission("vender_combustible") || hasPermission("vender_lubricantes");
   const canSeeAbonos = hasPermission("registrar_abonos_cartera");
+  const canSeePrestamos =
+    hasPermission("registrar_prestamos_cliente") ||
+    hasPermission("anular_prestamos_cliente") ||
+    hasPermission("ver_turnos_islero");
 
   const canEditAnularSale = hasPermission("vender_lubricantes") || hasPermission("anular_ventas");
   const canEditAnularAbono = hasPermission("registrar_abonos_cartera") || hasPermission("anular_abonos_cartera");
+  const canAnularPrestamo = hasPermission("anular_prestamos_cliente");
 
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [loadingItems, setLoadingItems] = useState(false);
@@ -878,6 +887,33 @@ export const ShiftOperationsSection = ({
             </p>
           </div>
         )}
+
+        {/* Préstamos a Clientes */}
+        {canSeePrestamos && (
+          <div
+            onClick={() => setActiveType("prestamos")}
+            className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+              activeType === "prestamos"
+                ? "bg-amber-50 border-amber-400 ring-2 ring-amber-400/20"
+                : "bg-slate-50 border-slate-100 hover:border-slate-300"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 flex items-center gap-1">
+                <HandCoins size={14} /> Préstamos
+              </span>
+              <span className="text-[9px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded-full border">
+                {resumen.prestamos?.cantidad || 0}
+              </span>
+            </div>
+            <p className="text-sm md:text-base font-black text-slate-800">
+              $ {Number(resumen.prestamos?.total || 0).toLocaleString("es-CO")}
+            </p>
+            <p className="text-[8px] font-bold text-slate-400 uppercase mt-1">
+              {canAnularPrestamo ? "Reimprimibles / Anulables" : "Solo consulta / Ticket"}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Listado de la categoría activa */}
@@ -922,18 +958,25 @@ export const ShiftOperationsSection = ({
               <tbody className="divide-y divide-slate-100 font-bold text-slate-700">
                 {items.map((item) => {
                   const isAbono = activeType === "abonos";
-                  const doc = isAbono
-                    ? `ABO-#${item.id}`
-                    : `${item.prefijo || ""}-${item.numero_factura || item.id}`;
-                  const fecha = item.fecha_abono || item.fecha_venta;
+                  const isPrestamo = activeType === "prestamos";
+                  const doc = isPrestamo
+                    ? item.numero || `PREST-#${item.id}`
+                    : isAbono
+                      ? `ABO-#${item.id}`
+                      : `${item.prefijo || ""}-${item.numero_factura || item.id}`;
+                  const fecha = isPrestamo
+                    ? item.fecha_prestamo || item.created_at
+                    : item.fecha_abono || item.fecha_venta;
                   const clienteNombre = item.cliente
                     ? `${item.cliente.nombre} ${item.cliente.apellidos || ""}`.trim()
-                    : isAbono
+                    : isAbono || isPrestamo
                       ? "N/A"
                       : "Público General";
                   const usuarioNombre = item.usuario?.name || "N/A";
                   const total = parseFloat(
-                    item.valor || item.monto || item.total || 0,
+                    isPrestamo
+                      ? item.valor_original || 0
+                      : item.valor || item.monto || item.total || 0,
                   );
                   const estadoStr = item.estado || "normal";
 
@@ -959,7 +1002,19 @@ export const ShiftOperationsSection = ({
                         </div>
                       </td>
                       <td className="p-3">
-                        {isAbono ? (
+                        {isPrestamo ? (
+                          <div className="flex flex-col">
+                            {item.observacion ? (
+                              <span className="text-[9px] text-slate-600 italic">
+                                {item.observacion}
+                              </span>
+                            ) : (
+                              <span className="text-[8px] text-slate-400 italic">
+                                Préstamo en efectivo del turno
+                              </span>
+                            )}
+                          </div>
+                        ) : isAbono ? (
                           <div className="flex flex-col">
                             {item.observacion ? (
                               <span className="text-[9px] text-slate-600 italic">
@@ -997,7 +1052,13 @@ export const ShiftOperationsSection = ({
                         )}
                       </td>
                       <td className="p-3">
-                        {isAbono ? (
+                        {isPrestamo ? (
+                          <div className="flex flex-col">
+                            <span className="text-[9px] uppercase text-amber-700 font-black bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 w-fit">
+                              {item.medio_pago || "Efectivo"}
+                            </span>
+                          </div>
+                        ) : isAbono ? (
                           <div className="flex flex-col">
                             <span className="text-[9px] uppercase text-emerald-700 font-black bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 w-fit">
                               {item.medio_pago || "Efectivo"}
@@ -1101,7 +1162,63 @@ export const ShiftOperationsSection = ({
                         </span>
                       </td>
                       <td className="p-3 text-center">
-                        {activeType === "combustible" || isReadOnly || (isAbono && !canEditAnularAbono) || (!isAbono && !canEditAnularSale) ? (
+                        {isPrestamo ? (
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                if (e && e.stopPropagation) e.stopPropagation();
+                                navigate("/cartera/prestamo-comprobante", {
+                                  state: {
+                                    loan: item,
+                                    estacionNombre: item.turno_islero?.estacion?.nombre || "",
+                                    isReprint: true,
+                                    autoPrint: false,
+                                  },
+                                });
+                              }}
+                              className="p-1.5 bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white rounded-lg transition-all"
+                              title="Reimprimir Ticket POS"
+                            >
+                              <Printer size={13} />
+                            </button>
+                            {!isReadOnly &&
+                              canAnularPrestamo &&
+                              estadoStr === "pendiente" &&
+                              Number(item.saldo_pendiente) === Number(item.valor_original) && (
+                                <button
+                                  type="button"
+                                  onClick={async (e) => {
+                                    if (e && e.stopPropagation) e.stopPropagation();
+                                    const motivo = window.prompt(
+                                      `Motivo para anular el préstamo ${item.numero} por $${Number(item.valor_original).toLocaleString("es-CO")}:`
+                                    );
+                                    if (!motivo || motivo.trim().length < 3) return;
+                                    try {
+                                      const res = await portfolioService.anularLoan(
+                                        item.id,
+                                        motivo.trim()
+                                      );
+                                      if (res?.status) {
+                                        showToast("Préstamo anulado correctamente.", "success");
+                                        await fetchSummary();
+                                        await fetchItems("prestamos");
+                                        if (onOperationsChanged) await onOperationsChanged();
+                                      } else {
+                                        showToast(res?.message || "No se pudo anular el préstamo.", "error");
+                                      }
+                                    } catch {
+                                      showToast("Error al anular el préstamo.", "error");
+                                    }
+                                  }}
+                                  className="p-1.5 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-lg transition-all"
+                                  title="Anular Préstamo"
+                                >
+                                  <Ban size={13} />
+                                </button>
+                              )}
+                          </div>
+                        ) : activeType === "combustible" || isReadOnly || (isAbono && !canEditAnularAbono) || (!isAbono && !canEditAnularSale) ? (
                           <span className="text-[8px] font-bold text-slate-400 uppercase italic">
                             Solo Lectura
                           </span>
