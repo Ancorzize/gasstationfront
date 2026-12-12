@@ -129,8 +129,10 @@ export const TransferBulkModal = ({ isOpen, onClose, onSave }) => {
   const productosFiltrados = productosDisponibles.filter(p => {
     const nombre = (p.producto?.nombre || '').toLowerCase();
     const codigo = (p.producto?.codigo || '').toLowerCase();
-    const query = busqueda.toLowerCase();
-    return nombre.includes(query) || codigo.includes(query);
+    const codigoBarras = (p.producto?.codigo_barras || '').toLowerCase();
+    const query = busqueda.trim().toLowerCase();
+    if (!query) return true;
+    return nombre.includes(query) || codigo.includes(query) || codigoBarras.includes(query);
   });
 
   // Validaciones
@@ -258,7 +260,7 @@ export const TransferBulkModal = ({ isOpen, onClose, onSave }) => {
                     <Search className="absolute left-3.5 top-3.5 text-slate-400" size={14} />
                     <input 
                       type="text"
-                      placeholder="Buscar producto..."
+                      placeholder="Buscar por nombre, código o código de barras..."
                       value={busqueda}
                       onChange={(e) => setBusqueda(e.target.value)}
                       className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-700 outline-none focus:border-zinc-900"
@@ -296,7 +298,14 @@ export const TransferBulkModal = ({ isOpen, onClose, onSave }) => {
                             />
                             <div>
                               <p className="text-xs font-black text-slate-800 uppercase">{nombreProd}</p>
-                              <p className="text-[10px] font-bold text-slate-400">Stock: {stockDispo} {unidadMedida}</p>
+                              <p className="text-[10px] font-bold text-slate-400">
+                                Stock: {stockDispo} {unidadMedida}
+                                {item.producto?.precio_venta !== undefined && item.producto?.precio_venta !== null && (
+                                  <span className="ml-2 text-emerald-700 font-black">
+                                    · P. Venta: ${Number(item.producto.precio_venta || 0).toLocaleString('es-CO')}
+                                  </span>
+                                )}
+                              </p>
                             </div>
                           </div>
 

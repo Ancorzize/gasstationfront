@@ -368,66 +368,138 @@ export const CustomerStatementPage = () => {
           <table className="w-full text-left">
             <thead>
               <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/30 border-b border-slate-50">
-                <th className="px-6 py-4">Fecha</th>
-                <th className="px-6 py-4">Tipo</th>
-                <th className="px-6 py-4">Descripción</th>
-                <th className="px-6 py-4 text-right">Monto</th>
-                <th className="px-6 py-4 text-right">Saldo Anterior</th>
-                <th className="px-6 py-4 text-right">Nuevo Saldo</th>
+                <th className="px-5 py-4">Fecha / Hora</th>
+                <th className="px-5 py-4">Tipo</th>
+                <th className="px-5 py-4">Origen / Auditoría</th>
+                <th className="px-5 py-4">Descripción</th>
+                <th className="px-5 py-4">Registrado Por</th>
+                <th className="px-5 py-4 text-right">Monto</th>
+                <th className="px-5 py-4 text-right">Saldo Ant.</th>
+                <th className="px-5 py-4 text-right">Nuevo Saldo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
               {movimientos?.length > 0 ? (
-                movimientos.map((mov) => (
-                  <tr
-                    key={mov.id}
-                    className="hover:bg-slate-50/50 transition-colors"
-                  >
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <Calendar size={14} />
-                        <span className="text-[10px] font-bold uppercase">
-                          {new Date(mov.fecha_movimiento).toLocaleDateString()}
+                movimientos.map((mov) => {
+                  const tipo = String(mov.tipo_movimiento || "").toLowerCase();
+                  const reduceDeuda =
+                    tipo === "abono" ||
+                    tipo === "anulacion_prestamo" ||
+                    tipo === "anulacion_venta" ||
+                    Number(mov.saldo_nuevo) < Number(mov.saldo_anterior);
+
+                  const badgeCls =
+                    tipo === "abono"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : tipo === "prestamo"
+                      ? "bg-amber-100 text-amber-800"
+                      : tipo.includes("anulacion")
+                      ? "bg-slate-100 text-slate-700"
+                      : tipo === "saldo_inicial"
+                      ? "bg-blue-50 text-blue-700"
+                      : "bg-red-50 text-red-600";
+
+                  const fechaObj = mov.fecha_movimiento
+                    ? new Date(mov.fecha_movimiento)
+                    : null;
+
+                  const aud = mov.auditoria || {};
+
+                  return (
+                    <tr
+                      key={mov.id}
+                      className="hover:bg-slate-50/50 transition-colors"
+                    >
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-black text-slate-700">
+                            {fechaObj
+                              ? fechaObj.toLocaleDateString("es-CO")
+                              : "N/A"}
+                          </span>
+                          <span className="text-[9px] font-bold text-slate-400">
+                            {fechaObj
+                              ? fechaObj.toLocaleTimeString("es-CO", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })
+                              : ""}{" "}
+                            · Mov #{mov.id}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span
+                          className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase ${badgeCls}`}
+                        >
+                          {tipo.replace(/_/g, " ")}
                         </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase ${
-                          mov.tipo_movimiento === "abono"
-                            ? "bg-emerald-50 text-emerald-600"
-                            : "bg-red-50 text-red-600"
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex flex-col gap-0.5 text-[10px]">
+                          {aud.documento && (
+                            <span className="font-black text-slate-800 uppercase">
+                              {aud.documento}
+                            </span>
+                          )}
+                          <div className="flex flex-wrap items-center gap-1 text-[9px] font-bold text-slate-500">
+                            {aud.turno_islero_id && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                Turno #{aud.turno_islero_id}
+                              </span>
+                            )}
+                            {aud.caja_nombre && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                                Caja: {aud.caja_nombre}
+                              </span>
+                            )}
+                            {aud.placa && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 uppercase">
+                                Placa: {aud.placa}
+                              </span>
+                            )}
+                            {!aud.documento && !aud.turno_islero_id && !aud.caja_nombre && (
+                              <span className="text-slate-400 uppercase">
+                                {mov.origen_modulo || "CARTERA"}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 max-w-[260px]">
+                        <p className="text-[10px] font-black text-slate-700 uppercase leading-snug break-words">
+                          {mov.descripcion}
+                        </p>
+                        <span className="inline-block mt-0.5 text-[9px] font-bold text-slate-400 uppercase">
+                          Medio: {mov.medio_pago || "CRÉDITO"}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className="text-[10px] font-black text-slate-700 uppercase">
+                          {mov.usuario?.name || "Sistema"}
+                        </span>
+                      </td>
+                      <td
+                        className={`px-5 py-4 text-right font-black text-xs whitespace-nowrap ${
+                          reduceDeuda ? "text-emerald-600" : "text-red-600"
                         }`}
                       >
-                        {mov.tipo_movimiento}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="text-[10px] font-black text-slate-700 uppercase leading-tight">
-                        {mov.descripcion}
-                      </p>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">
-                        {mov.medio_pago || "CRÉDITO"}
-                      </p>
-                    </td>
-                    <td
-                      className={`px-6 py-4 text-right font-black text-xs ${mov.tipo_movimiento === "abono" ? "text-emerald-600" : "text-red-600"}`}
-                    >
-                      {mov.tipo_movimiento === "abono" ? "-" : "+"} $
-                      {Number(mov.valor || 0).toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4 text-right text-[10px] font-bold text-slate-400">
-                      ${Number(mov.saldo_anterior || 0).toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4 text-right text-[11px] font-black text-slate-800">
-                      ${Number(mov.saldo_nuevo || 0).toLocaleString()}
-                    </td>
-                  </tr>
-                ))
+                        {reduceDeuda ? "-" : "+"} $
+                        {Number(mov.valor || 0).toLocaleString("es-CO")}
+                      </td>
+                      <td className="px-5 py-4 text-right text-[10px] font-bold text-slate-400 whitespace-nowrap">
+                        ${Number(mov.saldo_anterior || 0).toLocaleString("es-CO")}
+                      </td>
+                      <td className="px-5 py-4 text-right text-[11px] font-black text-slate-800 whitespace-nowrap">
+                        ${Number(mov.saldo_nuevo || 0).toLocaleString("es-CO")}
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
                   <td
-                    colSpan="6"
+                    colSpan="8"
                     className="px-6 py-20 text-center text-[10px] font-black text-slate-300 uppercase italic"
                   >
                     Este cliente no registra movimientos de cartera
