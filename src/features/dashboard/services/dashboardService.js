@@ -40,5 +40,13 @@ export const dashboardService = {
       body: JSON.stringify({ widgets }) 
     });
     return res.json();
+  },
+  saveUserPreferences: async (widgets) => {
+    const res = await fetch(`${API_URL}/dashboard/preferencias`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify({ widgets })
+    });
+    return res.json();
   }
 };
