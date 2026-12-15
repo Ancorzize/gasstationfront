@@ -1,7 +1,7 @@
+import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LoginPage } from "./features/auth/LoginPage";
 import { MainLayout } from "./layouts/MainLayout";
-import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { UserListPage } from "./features/users/UserListPage";
 import { RolePage } from "./features/admin/RolePage";
 import { ToastProvider } from "./context/ToastContext";
@@ -13,13 +13,9 @@ import { UnitListPage } from "./features/units/pages/UnitListPage";
 import { ProductListPage } from "./features/products/pages/ProductListPage";
 import { ServiceListPage } from "./features/services/pages/ServiceListPage";
 import { CompanySettingsPage } from "./features/settings/pages/CompanySettingsPage";
-import { InvoicingSettingsPage } from "./features/settings/pages/InvoicingSettingsPage";
-import { CatalogMappingsPage } from "./features/settings/pages/CatalogMappingsPage";
-import { ResolucionesFacturacionPage } from "./features/settings/pages/ResolucionesFacturacionPage";
 import { ProfilePage } from "./features/profile/pages/ProfilePage";
 import { WarehouseListPage } from "./features/warehouses/pages/WarehouseListPage";
 import { InventoryMovementsPage } from "./features/inventory/pages/InventoryMovementsPage";
-import { StockStatusPage } from "./features/inventory/pages/StockStatusPage";
 import { PurchaseListPage } from "./features/purchases/pages/PurchaseListPage";
 import { PurchaseFormPage } from "./features/purchases/pages/PurchaseFormPage";
 import { PurchaseDetailPage } from "./features/purchases/pages/PurchaseDetailPage";
@@ -51,22 +47,40 @@ import { LubricantSalesPage } from "./features/sales/pages/LubricantSalesPage";
 import { ShiftHistoryPage } from "./features/shifts/pages/ShiftHistoryPage";
 import { FuelPriceListPage } from "./features/stations/pages/FuelPriceListPage";
 import { DestinationListPage } from "./features/destinations/pages/DestinationListPage";
-import { DashboardConfigPage } from "./features/dashboard/Pages/DashboardConfigPage";
-import { SalesListPage } from "./features/sales/pages/SalesListPage";
-import { SaleDetailPage } from "./features/sales/pages/SaleDetailPage";
-import { CapitalTrabajoPage } from "./features/reports/pages/CapitalTrabajoPage";
 import { ShiftApprovalsPage } from "./features/shifts/pages/ShiftApprovalsPage"; 
 import { ShiftEditClosingPage } from "./features/shifts/pages/ShiftEditClosingPage";
 import { SaleInvoiceView } from "./features/sales/pages/SaleInvoiceView";
 import { FuelInvoiceView } from "./features/sales/pages/FuelInvoiceView";
-import { PayrollEmployeesPage } from "./features/payroll/pages/PayrollEmployeesPage";
-import { PayrollPeriodsPage } from "./features/payroll/pages/PayrollPeriodsPage";
-import { PayrollSettlementsPage } from "./features/payroll/pages/PayrollSettlementsPage";
-import { useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { ElectronicPayrollPage } from "./features/payroll/pages/ElectronicPayrollPage";
 import { NativeAppManager } from "./components/NativeAppManager";
 import { AnimatedSplashScreen } from "./components/AnimatedSplashScreen";
+
+// Code splitting (React.lazy) para rutas pesadas: Dashboard, Reportes, Nómina, Facturación e Inventario Excel
+const lazyNamed = (loader, exportName) =>
+  lazy(() => loader().then((m) => ({ default: m[exportName] })));
+
+const DashboardPage = lazyNamed(() => import("./features/dashboard/DashboardPage"), "DashboardPage");
+const DashboardConfigPage = lazyNamed(() => import("./features/dashboard/Pages/DashboardConfigPage"), "DashboardConfigPage");
+const CapitalTrabajoPage = lazyNamed(() => import("./features/reports/pages/CapitalTrabajoPage"), "CapitalTrabajoPage");
+const PayrollEmployeesPage = lazyNamed(() => import("./features/payroll/pages/PayrollEmployeesPage"), "PayrollEmployeesPage");
+const PayrollPeriodsPage = lazyNamed(() => import("./features/payroll/pages/PayrollPeriodsPage"), "PayrollPeriodsPage");
+const PayrollSettlementsPage = lazyNamed(() => import("./features/payroll/pages/PayrollSettlementsPage"), "PayrollSettlementsPage");
+const ElectronicPayrollPage = lazyNamed(() => import("./features/payroll/pages/ElectronicPayrollPage"), "ElectronicPayrollPage");
+const InvoicingSettingsPage = lazyNamed(() => import("./features/settings/pages/InvoicingSettingsPage"), "InvoicingSettingsPage");
+const CatalogMappingsPage = lazyNamed(() => import("./features/settings/pages/CatalogMappingsPage"), "CatalogMappingsPage");
+const ResolucionesFacturacionPage = lazyNamed(() => import("./features/settings/pages/ResolucionesFacturacionPage"), "ResolucionesFacturacionPage");
+const StockStatusPage = lazyNamed(() => import("./features/inventory/pages/StockStatusPage"), "StockStatusPage");
+const SalesListPage = lazyNamed(() => import("./features/sales/pages/SalesListPage"), "SalesListPage");
+const SaleDetailPage = lazyNamed(() => import("./features/sales/pages/SaleDetailPage"), "SaleDetailPage");
+
+const PageLoadingFallback = () => (
+  <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 p-8">
+    <div className="w-8 h-8 rounded-full border-4 border-slate-200 border-t-zinc-900 animate-spin" />
+    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+      Cargando módulo...
+    </span>
+  </div>
+);
 
 function App() {
   useInactivityTimeout(300);
@@ -79,6 +93,7 @@ function App() {
           <AnimatedSplashScreen onFinish={() => setShowSplash(false)} />
         )}
         <NativeAppManager isSplashActive={showSplash} />
+        <Suspense fallback={<PageLoadingFallback />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
 
@@ -629,6 +644,7 @@ function App() {
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </ToastProvider>
   );

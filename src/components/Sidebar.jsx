@@ -6,7 +6,7 @@ import {
   Wrench, Users, Wallet, Truck, TrendingUp, Fuel, BarChart3, Ruler, UserRoundPlus, Receipt, Target, Settings, Shield, UserCircle, LogOut, ChevronLeft, Menu, X, Landmark, ClipboardList, Crosshair as Pump, Droplets, Play,
   Calendar, Calculator, Send, CreditCard, History, FileCheck, Building2, Sliders, Clock, Search, ChevronDown
 } from 'lucide-react';
-import logoEmpresa from '../images/logoGranjas.png';
+import logoEmpresa from '../images/logoGranjas.webp';
 import { authService } from '../features/auth/services/authService';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { usePermissions } from '../hooks/usePermissions';

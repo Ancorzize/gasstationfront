@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { Capacitor } from '@capacitor/core';
-import logoGranjas from '../images/logoGranjas.png';
+import logoGranjas from '../images/logoGranjas.webp';
 
 export const AnimatedSplashScreen = ({ onFinish }) => {
   const [fadingOut, setFadingOut] = useState(false);
