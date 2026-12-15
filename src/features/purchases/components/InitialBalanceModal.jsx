@@ -41,7 +41,7 @@ export const InitialBalanceModal = ({ isOpen, onClose, onSave, preselectedSuppli
   const loadProveedores = async () => {
     setLoadingProveedores(true);
     try {
-      const res = await supplierService.getSuppliers({ per_page: 1000 });
+      const res = await supplierService.getSuppliers({ all: true });
       if (res.status && res.data && Array.isArray(res.data.items)) {
         setProveedores(res.data.items);
       } else if (Array.isArray(res)) {

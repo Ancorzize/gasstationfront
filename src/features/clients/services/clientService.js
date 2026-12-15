@@ -6,13 +6,18 @@ const getHeaders = () => ({
 });
 
 export const clientService = {
-  getClients: async ({ search = '', page = 1, is_active = '', per_page = 10 } = {}) => {
+  getClients: async ({ search = '', page = 1, is_active = '', per_page = 50, all = false, maneja_credito = '' } = {}) => {
     const params = new URLSearchParams();
     
     if (search) params.append('search', search);
-    if (page) params.append('page', page);
-    if (per_page) params.append('per_page', per_page);
+    if (all) {
+      params.append('all', '1');
+    } else {
+      if (page) params.append('page', page);
+      if (per_page) params.append('per_page', per_page);
+    }
     if (is_active !== '') params.append('is_active', is_active);
+    if (maneja_credito !== '') params.append('maneja_credito', maneja_credito);
 
     const res = await fetch(`${API_URL}/clientes?${params.toString()}`, { 
       headers: getHeaders() 

@@ -14,6 +14,8 @@ export const ShiftHistoryPage = () => {
   const { showToast } = useToast();
   
   const [shifts, setShifts] = useState([]);
+  const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 });
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [startDate, setStartDate] = useState(getTodayStr());
@@ -22,15 +24,22 @@ export const ShiftHistoryPage = () => {
   // Estado para controlar qué turno se está visualizando en formato sección
   const [selectedTurnoId, setSelectedTurnoId] = useState(null);
 
-  const fetchHistory = async () => {
+  const fetchHistory = async (targetPage = page, querySearch = searchTerm) => {
     setLoading(true);
     try {
-      const res = await shiftService.getShiftHistory({
+      const params = {
         fecha_desde: startDate,
-        fecha_hasta: endDate
-      });
+        fecha_hasta: endDate,
+        page: targetPage,
+        per_page: 50,
+      };
+      if (querySearch.trim()) params.search = querySearch.trim();
+      const res = await shiftService.getShiftHistory(params);
       if (res.status) {
         setShifts(res.data.items || res.data || []);
+        if (res.data?.pagination) {
+          setPagination(res.data.pagination);
+        }
       }
     } catch (e) {
       showToast("Error al cargar historial de turnos", "error");
@@ -39,9 +48,16 @@ export const ShiftHistoryPage = () => {
     }
   };
 
-  useEffect(() => { 
-    fetchHistory(); 
-  }, [startDate, endDate]);
+  useEffect(() => {
+    setPage(1);
+  }, [startDate, endDate, searchTerm]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchHistory(page, searchTerm);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [startDate, endDate, page, searchTerm]);
 
   const filteredShifts = shifts.filter(s => {
     const term = searchTerm.toLowerCase();
@@ -239,6 +255,31 @@ export const ShiftHistoryPage = () => {
             </tbody>
           </table>
         </div>
+        {pagination.last_page > 1 && (
+          <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <span>
+              Página {pagination.current_page} de {pagination.last_page} · {pagination.total} turnos
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 uppercase text-[10px] font-black"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                disabled={page >= pagination.last_page || loading}
+                onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 uppercase text-[10px] font-black"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

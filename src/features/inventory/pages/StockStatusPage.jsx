@@ -10,6 +10,8 @@ export const StockStatusPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [stock, setStock] = useState([]);
+  const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 });
+  const [page, setPage] = useState(1);
   const [warehouses, setWarehouses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingWarehouses, setLoadingWarehouses] = useState(true);
@@ -31,15 +33,24 @@ export const StockStatusPage = () => {
     fetchWarehouses();
   }, []);
 
-  const fetchStock = async (searchQuery = '') => {
+  const fetchStock = async (searchQuery = '', targetPage = page) => {
     if (!selectedWarehouse) return;
     setLoading(true);
     try {
-      const params = { bodega_id: selectedWarehouse };
+      const params = {
+        bodega_id: selectedWarehouse,
+        page: targetPage,
+        per_page: 50,
+      };
       if (searchQuery) params.search = searchQuery;
 
       const res = await inventoryService.getStock(params);
-      if (res.status) setStock(res.data.items || []);
+      if (res.status) {
+        setStock(res.data.items || []);
+        if (res.data?.pagination) {
+          setPagination(res.data.pagination);
+        }
+      }
     } catch (e) {
       showToast("Error al cargar existencias", "error");
     } finally {
@@ -50,21 +61,26 @@ export const StockStatusPage = () => {
   useEffect(() => {
     if (selectedWarehouse) {
       setSearchTerm('');
-      fetchStock('');
+      setPage(1);
+      fetchStock('', 1);
     } else {
       setStock([]);
     }
   }, [selectedWarehouse]);
 
   useEffect(() => {
+    setPage(1);
+  }, [searchTerm]);
+
+  useEffect(() => {
     if (!selectedWarehouse) return;
 
     const timeoutId = setTimeout(() => {
-      fetchStock(searchTerm);
-    }, 400);
+      fetchStock(searchTerm, page);
+    }, 350);
 
     return () => clearTimeout(timeoutId);
-  }, [searchTerm]);
+  }, [searchTerm, page]);
 
   useEffect(() => {
     if (location.state?.bodega_id) {
@@ -211,6 +227,31 @@ export const StockStatusPage = () => {
                 )}
               </tbody>
             </table>
+          </div>
+        )}
+        {selectedWarehouse && pagination.last_page > 1 && (
+          <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <span>
+              Página {pagination.current_page} de {pagination.last_page} · {pagination.total} productos
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 uppercase text-[10px] font-black"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                disabled={page >= pagination.last_page || loading}
+                onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 uppercase text-[10px] font-black"
+              >
+                Siguiente
+              </button>
+            </div>
           </div>
         )}
       </div>

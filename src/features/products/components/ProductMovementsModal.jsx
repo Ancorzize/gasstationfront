@@ -48,13 +48,14 @@ export const ProductMovementsModal = ({ isOpen, onClose, product }) => {
   const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
   const [movements, setMovements] = useState([]);
+  const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [tipoFiltro, setTipoFiltro] = useState('');
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [page, setPage] = useState(1);
   const perPage = 20;
 
-  const loadMovements = useCallback(async () => {
+  const loadMovements = useCallback(async (targetPage = page) => {
     if (!product?.id) return;
     setLoading(true);
     try {
@@ -63,10 +64,18 @@ export const ProductMovementsModal = ({ isOpen, onClose, product }) => {
         tipo_movimiento: tipoFiltro,
         fecha_desde: fechaDesde,
         fecha_hasta: fechaHasta,
+        page: targetPage,
+        per_page: perPage,
       });
       if (res?.status) {
         setMovements(res.data?.items || []);
-        setPage(1);
+        setPagination(
+          res.data?.pagination || {
+            current_page: targetPage,
+            last_page: 1,
+            total: (res.data?.items || []).length,
+          }
+        );
       } else {
         showToast(res?.message || 'No se pudieron cargar los movimientos.', 'error');
         setMovements([]);
@@ -77,13 +86,17 @@ export const ProductMovementsModal = ({ isOpen, onClose, product }) => {
     } finally {
       setLoading(false);
     }
-  }, [product, tipoFiltro, fechaDesde, fechaHasta, showToast]);
+  }, [product, tipoFiltro, fechaDesde, fechaHasta, page, showToast]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [product?.id, tipoFiltro, fechaDesde, fechaHasta]);
 
   useEffect(() => {
     if (isOpen && product?.id) {
-      loadMovements();
+      loadMovements(page);
     }
-  }, [isOpen, product, loadMovements]);
+  }, [isOpen, product, page, loadMovements]);
 
   const handleClose = () => {
     setTipoFiltro('');
@@ -93,11 +106,8 @@ export const ProductMovementsModal = ({ isOpen, onClose, product }) => {
     onClose();
   };
 
-  const totalPages = Math.max(1, Math.ceil(movements.length / perPage));
-  const paginatedMovements = useMemo(() => {
-    const start = (page - 1) * perPage;
-    return movements.slice(start, start + perPage);
-  }, [movements, page]);
+  const totalPages = Math.max(1, Number(pagination.last_page || 1));
+  const paginatedMovements = movements;
 
   if (!isOpen || !product) return null;
 

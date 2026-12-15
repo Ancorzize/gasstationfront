@@ -13,6 +13,8 @@ export const PortfolioMovementsPage = () => {
   const today = getTodayStr();
 
   const [movements, setMovements] = useState([]);
+  const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 });
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState({ 
     search: '', 
@@ -20,12 +22,19 @@ export const PortfolioMovementsPage = () => {
     fecha_hasta: today 
   });
 
-  const fetchMovements = async () => {
+  const fetchMovements = async (targetPage = page) => {
     setLoading(true);
     try {
-      const res = await portfolioService.getMovements(filter);
+      const res = await portfolioService.getMovements({
+        ...filter,
+        page: targetPage,
+        per_page: 50,
+      });
       if (res.status) {
-        setMovements(res.data.items);
+        setMovements(res.data.items || []);
+        if (res.data?.pagination) {
+          setPagination(res.data.pagination);
+        }
       }
     } catch (e) {
       showToast("Error al cargar movimientos", "error");
@@ -34,9 +43,16 @@ export const PortfolioMovementsPage = () => {
     }
   };
 
-  useEffect(() => { 
-    fetchMovements(); 
-  }, [filter.fecha_desde, filter.fecha_hasta]);
+  useEffect(() => {
+    setPage(1);
+  }, [filter.fecha_desde, filter.fecha_hasta, filter.search]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchMovements(page);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [filter.fecha_desde, filter.fecha_hasta, filter.search, page]);
 
   return (
     <div className="p-4 md:p-8 space-y-6">
@@ -170,6 +186,31 @@ export const PortfolioMovementsPage = () => {
             </table>
           )}
         </div>
+        {pagination.last_page > 1 && (
+          <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <span>
+              Página {pagination.current_page} de {pagination.last_page} · {pagination.total} movimientos
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 uppercase text-[10px] font-black"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                disabled={page >= pagination.last_page || loading}
+                onClick={() => setPage((p) => Math.min(pagination.last_page, p + 1))}
+                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 uppercase text-[10px] font-black"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

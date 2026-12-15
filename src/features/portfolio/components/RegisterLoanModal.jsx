@@ -77,7 +77,8 @@ export const RegisterLoanModal = ({
     try {
       const res = await clientService.getClients({
         is_active: 1,
-        per_page: 500,
+        maneja_credito: 1,
+        all: true,
       });
       const raw = res?.data?.items || res?.data || [];
       const list = Array.isArray(raw) ? raw : [];
