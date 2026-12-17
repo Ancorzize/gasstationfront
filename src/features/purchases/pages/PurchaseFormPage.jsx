@@ -75,7 +75,7 @@ export const PurchaseFormPage = () => {
   const loadMasters = async () => {
     try {
       const [suppRes, wareRes, compRes] = await Promise.all([
-        supplierService.getSuppliers(),
+        supplierService.getSuppliers({ all: true }),
         warehouseService.getWarehouses(),
         companyService.getConfig()
       ]);

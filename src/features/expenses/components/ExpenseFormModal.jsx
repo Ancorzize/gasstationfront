@@ -34,7 +34,7 @@ export const ExpenseFormModal = ({ isOpen, onClose, onSave }) => {
     try {
       const [catRes, suppRes, cashRes] = await Promise.all([
         expenseService.getCategories({ is_active: 1 }),
-        supplierService.getSuppliers(),
+        supplierService.getSuppliers({ all: true }),
         cashService.getCurrentCash()
       ]);
       setCategories(catRes.status ? catRes.data.items : []);

@@ -64,6 +64,13 @@ export const inventoryService = {
     return res.json();
   },
 
+  getStockByWarehouse: async (bodegaId) => {
+    const res = await fetch(`${API_URL}/inventarios/bodega/${bodegaId}`, {
+      headers: getHeaders()
+    });
+    return res.json();
+  },
+
   getProductMovements: async (params = {}) => {
     const cleanParams = Object.fromEntries(
       Object.entries({ incluir_todos: 1, ...params }).filter(

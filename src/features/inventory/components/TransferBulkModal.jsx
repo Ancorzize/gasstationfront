@@ -3,6 +3,7 @@ import {
   X, ArrowLeftRight, Search, Loader2, AlertCircle, CheckCircle2 
 } from 'lucide-react';
 import { inventoryService } from '../services/inventoryService';
+import { warehouseService } from '../../warehouses/services/warehouseService';
 import { useToast } from '../../../context/ToastContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 
@@ -46,15 +47,9 @@ export const TransferBulkModal = ({ isOpen, onClose, onSave }) => {
 
   const fetchWarehouses = async () => {
     try {
-      const res = await inventoryService.getStock();
+      const res = await warehouseService.getWarehouses();
       if (res.status && res.data) {
-        const mapW = {};
-        res.data.items?.forEach(item => {
-          if (item.bodega) {
-            mapW[item.bodega.id] = item.bodega;
-          }
-        });
-        setWarehouses(Object.values(mapW));
+        setWarehouses(res.data.items || res.data || []);
       }
     } catch (e) {
       showToast("Error al cargar bodegas", "error");
@@ -74,9 +69,10 @@ export const TransferBulkModal = ({ isOpen, onClose, onSave }) => {
   const fetchStockPorBodega = async (bodegaId) => {
     setLoadingProductos(true);
     try {
-      const res = await inventoryService.getStock({ bodega_id: bodegaId });
+      const res = await inventoryService.getStockByWarehouse(bodegaId);
       if (res.status) {
-        setProductosDisponibles(res.data.items || []);
+        const items = Array.isArray(res.data) ? res.data : (res.data?.items || []);
+        setProductosDisponibles(items);
         setSeleccionados({});
       }
     } catch (e) {
