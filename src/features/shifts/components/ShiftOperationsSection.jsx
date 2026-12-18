@@ -1533,7 +1533,17 @@ export const ShiftOperationsSection = ({
 
             {/* Content: 2-Column Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 overflow-y-auto pr-1">
-              {/* Columna Izquierda: Agregar Productos */}
+              {editSaleModal?.tipo_origen === "combustible" && (
+                <div className="lg:col-span-12 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold flex items-center gap-2">
+                  <AlertCircle size={15} className="shrink-0" />
+                  <span>
+                    Venta de combustible: solo se permite modificar el <strong>Cliente</strong> y la <strong>Observación</strong> (los galones se ajustan por lecturas de manguera).
+                  </span>
+                </div>
+              )}
+
+              {/* Columna Izquierda: Agregar Productos (oculta para combustible) */}
+              {editSaleModal?.tipo_origen !== "combustible" && (
               <div className="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 flex flex-col">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black text-slate-800 uppercase flex items-center gap-1.5">
@@ -1612,9 +1622,10 @@ export const ShiftOperationsSection = ({
                   )}
                 </div>
               </div>
+              )}
 
               {/* Columna Derecha: Carrito, Pagos & Totales */}
-              <div className="lg:col-span-7 space-y-4 flex flex-col justify-between">
+              <div className={`${editSaleModal?.tipo_origen === "combustible" ? "lg:col-span-12" : "lg:col-span-7"} space-y-4 flex flex-col justify-between`}>
                 <div className="space-y-3">
                   {/* Carrito List */}
                   <div className="flex items-center justify-between">
@@ -1652,31 +1663,37 @@ export const ShiftOperationsSection = ({
                               </div>
                             </div>
 
-                            {/* Controles de Cantidad [-] qty [+] */}
-                            <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
-                              <button
-                                type="button"
-                                onClick={() => updateCartQuantity(idx, -1)}
-                                className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black"
-                              >
-                                <Minus size={12} />
-                              </button>
-                              <input
-                                type="number"
-                                step="any"
-                                min="0.01"
-                                className="w-14 text-center text-xs font-black text-slate-900 bg-transparent outline-none"
-                                value={det.cantidad}
-                                onChange={(e) => updateCartQuantity(idx, e.target.value)}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => updateCartQuantity(idx, 1)}
-                                className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black"
-                              >
-                                <Plus size={12} />
-                              </button>
-                            </div>
+                            {/* Controles de Cantidad [-] qty [+] (solo lectura para combustible) */}
+                            {editSaleModal?.tipo_origen === "combustible" ? (
+                              <div className="px-3 py-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-black text-slate-700">
+                                {det.cantidad} gal
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
+                                <button
+                                  type="button"
+                                  onClick={() => updateCartQuantity(idx, -1)}
+                                  className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black"
+                                >
+                                  <Minus size={12} />
+                                </button>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0.01"
+                                  className="w-14 text-center text-xs font-black text-slate-900 bg-transparent outline-none"
+                                  value={det.cantidad}
+                                  onChange={(e) => updateCartQuantity(idx, e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => updateCartQuantity(idx, 1)}
+                                  className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black"
+                                >
+                                  <Plus size={12} />
+                                </button>
+                              </div>
+                            )}
 
                             {/* Subtotal de Línea */}
                             <div className="text-right min-w-[80px]">
@@ -1686,15 +1703,17 @@ export const ShiftOperationsSection = ({
                               </p>
                             </div>
 
-                            {/* Eliminar ítem */}
-                            <button
-                              type="button"
-                              onClick={() => removeCartItem(idx)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                              title="Eliminar de carrito"
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            {/* Eliminar ítem (oculto para combustible) */}
+                            {editSaleModal?.tipo_origen !== "combustible" && (
+                              <button
+                                type="button"
+                                onClick={() => removeCartItem(idx)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                title="Eliminar de carrito"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            )}
                           </div>
                         );
                       })
@@ -1729,7 +1748,8 @@ export const ShiftOperationsSection = ({
                         Tipo de Venta
                       </label>
                       <select
-                        className="w-full p-2 bg-slate-800 text-white border border-slate-700 rounded-xl text-xs font-bold outline-none focus:border-emerald-500"
+                        disabled={editSaleModal?.tipo_origen === "combustible"}
+                        className="w-full p-2 bg-slate-800 text-white border border-slate-700 rounded-xl text-xs font-bold outline-none focus:border-emerald-500 disabled:opacity-60"
                         value={saleForm.tipo_venta}
                         onChange={(e) =>
                           setSaleForm({ ...saleForm, tipo_venta: e.target.value })
