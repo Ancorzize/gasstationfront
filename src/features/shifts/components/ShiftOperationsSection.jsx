@@ -1641,8 +1641,10 @@ export const ShiftOperationsSection = ({
                     {saleForm.detalles.length > 0 ? (
                       saleForm.detalles.map((det, idx) => {
                         const lineTotal =
-                          (parseFloat(det.cantidad) || 0) *
-                          (parseFloat(det.precio_unitario) || 0);
+                          editSaleModal?.tipo_origen === "combustible" && parseFloat(det.total) > 0
+                            ? parseFloat(det.total)
+                            : (parseFloat(det.cantidad) || 0) *
+                              (parseFloat(det.precio_unitario) || 0);
 
                         return (
                           <div
@@ -1735,7 +1737,9 @@ export const ShiftOperationsSection = ({
                         .reduce(
                           (acc, d) =>
                             acc +
-                            (parseFloat(d.cantidad || 0) * parseFloat(d.precio_unitario || 0)),
+                            (editSaleModal?.tipo_origen === "combustible" && parseFloat(d.total) > 0
+                              ? parseFloat(d.total)
+                              : parseFloat(d.cantidad || 0) * parseFloat(d.precio_unitario || 0)),
                           0
                         )
                         .toLocaleString("es-CO")}
@@ -1766,7 +1770,8 @@ export const ShiftOperationsSection = ({
                           Medio de Pago
                         </label>
                         <select
-                          className="w-full p-2 bg-slate-800 text-white border border-slate-700 rounded-xl text-xs font-bold outline-none focus:border-emerald-500 uppercase"
+                          disabled={editSaleModal?.tipo_origen === "combustible"}
+                          className="w-full p-2 bg-slate-800 text-white border border-slate-700 rounded-xl text-xs font-bold outline-none focus:border-emerald-500 uppercase disabled:opacity-60"
                           value={
                             saleForm.pagos[0]?.metodo_pago || "efectivo"
                           }
